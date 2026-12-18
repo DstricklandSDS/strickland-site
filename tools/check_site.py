@@ -41,7 +41,13 @@ for name, pp in parsed.items():
             errors.append(f"{name}: external {tag}[{key}] {ref}")
             continue
         if u.scheme in ("mailto", "data"): continue
-        if ref.startswith("/"): errors.append(f"{name}: root-relative link {ref}")
+        if name == "404.html":
+            # GitHub shows this page at any address, so its links start at the root.
+            if not ref.startswith("/") and not ref.startswith("#"): errors.append(f"{name}: link must start with / {ref}")
+            if ref.startswith("/"):
+                ref = ref[1:] if ref[1:] and not ref.startswith("/#") else "index.html" + ref[1:]
+                u = urlsplit(ref)
+        elif ref.startswith("/"): errors.append(f"{name}: root-relative link {ref}")
         target = name if not u.path else u.path
         if u.path and not (ROOT / u.path).exists():
             errors.append(f"{name}: broken {tag}[{key}] {ref}")
@@ -53,6 +59,9 @@ for ref in css_urls:
     if ref.startswith("data:"): continue
     if ref.startswith("http") or not (ROOT / ref).exists(): errors.append(f"style.css: bad url {ref}")
 
+listed = set(re.findall(r"<loc>" + re.escape(OG_PREFIX) + r"(.*?)</loc>", (ROOT / "sitemap.xml").read_text()))
+expected = {"" if n == "index.html" else n for n in pages if n != "404.html"}
+if listed != expected: errors.append(f"sitemap.xml lists {sorted(listed)}, expected {sorted(expected)}")
 if not (ROOT / ".nojekyll").exists(): errors.append(".nojekyll missing")
 
 print(f"Checked {len(pages)} pages.")
