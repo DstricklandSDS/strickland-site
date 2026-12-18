@@ -1,6 +1,6 @@
 /* Strickland Digital Studios site. One stylesheet, no third-party requests.
    Navy and blue come from the studio logo; green is TallyBin's own and is
-   only used inside the TallyBin panel. */
+   only used inside the TallyBin panel. The brighter blue panel is Command Center. */
 
 @font-face {
   font-family: "Inter";
@@ -69,7 +69,8 @@ a:hover { text-decoration-thickness: 2px; }
 @media (max-width: 34rem) {
   .site-header { position: static; }
   .site-header .wrap { flex-wrap: wrap; gap: 0; padding-top: .85rem; padding-bottom: .35rem; }
-  .site-nav { width: 100%; margin-left: -.6rem; }
+  .site-nav { width: calc(100% + 1.2rem); margin-left: -.6rem; justify-content: space-between; }
+  .site-nav a { font-size: .9rem; padding: .7rem .45rem; white-space: nowrap; }
 }
 
 /* Hero */
@@ -152,3 +153,63 @@ tfoot td { border: 0; padding: 0; text-align: left; font-size: .9rem; color: var
 .site-footer ul { list-style: none; display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; margin: 0 0 1.25rem; padding: 0; }
 .site-footer li a { display: inline-block; padding: .4rem 0; }
 .site-footer p { margin: 0; }
+
+/* Command Center panel on the home page */
+.section-next { padding-top: 0; }
+.product-cc { background: #193E90; --focus: var(--sky); }
+.product-cc p { color: #DBE6FB; }
+.product-cc .btn-white { color: #193E90; }
+.product-cc .product-name { line-height: 1.2; }
+.product-cc .product-name svg { width: 2.75rem; height: 2.75rem; flex: none; }
+.screen { align-self: end; width: 100%; height: 17rem; object-fit: cover; object-position: left top; border: 8px solid #020617; border-bottom: 0; border-radius: 18px 18px 0 0; }
+@media (min-width: 52rem) {
+  .product-cc { grid-template-columns: 1fr 1.15fr; padding-right: 0; }
+  .screen { height: 29rem; border-right: 0; border-radius: 18px 0 0 0; }
+}
+
+/* Command Center page */
+.cc-hero .wrap { display: block; padding-bottom: 0; }
+.cc-name { display: flex; align-items: center; gap: .8rem; font-weight: 700; font-size: 1.2rem; margin-bottom: 1.75rem; }
+.cc-name svg { width: 3rem; height: 3rem; flex: none; }
+.cc-hero h1 { max-width: 21ch; }
+.cc-hero p { max-width: 41rem; }
+.cc-hero .stage { color: #FFFFFF; font-weight: 700; margin-top: 1.5rem; }
+.tablet { margin: 3.25rem 0 0; }
+.tablet img { width: 100%; border: 10px solid #020617; border-bottom: 0; border-radius: 26px 26px 0 0; box-shadow: 0 0 0 1px #475569; }
+.hero figcaption { background: var(--navy); color: #CBD5E5; font-size: .95rem; padding: .9rem 0 1.4rem; }
+.intro { max-width: 42rem; }
+.intro + .shot { margin-top: 2.25rem; }
+.day { margin: 2.75rem 0 0; display: grid; gap: 2rem; }
+.day > div { border-top: 1px solid var(--line); padding-top: 1.25rem; }
+.day dt { font: 700 1.3rem/1.2 var(--serif); margin-bottom: .5rem; }
+.day dd { margin: 0; color: var(--muted); }
+.show { display: grid; gap: 2.25rem; align-items: center; }
+.show + .show { margin-top: 4.5rem; }
+.show > *, .crew > * { min-width: 0; }
+.shot { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.shot img { width: 100%; }
+.show p:last-child { margin-bottom: 0; }
+.crew { display: grid; gap: 2.5rem; margin-top: 2.5rem; }
+.crew h3 { margin-bottom: 1rem; }
+.crew ul { list-style: none; margin: 0; padding: 0; }
+.crew li { border-top: 1px solid var(--line); padding: .8rem 0; }
+.crew li b { display: block; }
+.crew li span { color: var(--muted); }
+.rules { margin-top: 2rem; max-width: 56rem; }
+.rules th, .rules td { text-align: left; }
+.rules td, .rules tbody td { font-size: 1.0625rem; font-weight: 400; line-height: 1.45; }
+.rules tbody th { font-weight: 700; padding-right: 1.25rem; }
+.status { max-width: 42rem; }
+@media (min-width: 52rem) {
+  .day { grid-template-columns: repeat(3, 1fr); gap: 2.5rem; }
+  .show { grid-template-columns: 5fr 7fr; gap: 3.5rem; }
+  .show.flip .shot { order: -1; }
+  .show.flip { grid-template-columns: 7fr 5fr; }
+  .show + .show { margin-top: 6rem; }
+  .crew { grid-template-columns: 1fr 1fr; gap: 4rem; }
+}
+@media (max-width: 40rem) {
+  .tablet img { border-width: 6px; border-radius: 16px 16px 0 0; }
+  .shot { margin-right: -1.25rem; border-right: 0; border-radius: 14px 0 0 14px; }
+  .shot img { width: 150%; max-width: none; }
+}

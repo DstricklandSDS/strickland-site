@@ -4,14 +4,16 @@ The company site for stricklanddigitalstudios.com. Plain HTML and one
 stylesheet: no build step, no cookies, no analytics, nothing loaded from
 another host.
 
-- `index.html`: home, TallyBin, About and Contact
+- `index.html`: home, TallyBin, Command Center, About and Contact
+- `command-center.html`: SDS Command Center, in development
 - `site.js`: plays the clip at the top of the home page, with a pause button
 - `privacy.html`: privacy for this website and for email
 - `404.html`: shown for any address that doesn't exist; its links start with `/`
 - `sitemap.xml`: the pages for search engines; add new pages here
-- `style.css`: navy and blue from the studio logo; green only in the TallyBin panel
+- `style.css`: navy and blue from the studio logo; green only in the TallyBin panel,
+  brighter blue only in the Command Center panel
 
-The header and footer are repeated in all three pages, so change each one.
+The header and footer are repeated in all four pages, so change each one.
 
 ## Check it
 
@@ -28,8 +30,11 @@ python3 -m http.server 8795 --bind 127.0.0.1
   route for testers is TallyBin's `beta.html`.
 - No invented customers, quotes or numbers. The delivery example in About is
   marked as an example with made-up numbers.
-- Saying we plan more apps is fine (owner's wording, December 18, 2026). Don't
-  name or describe any product that hasn't been announced.
+- SDS Command Center was cleared for this site by the owner on December 18,
+  2026. Always say it is in development. No price, no date, and nothing that
+  suggests people can use it yet. Its screenshots are a demo with a made-up
+  business, and the page has to say so.
+- Don't name or describe any other product that hasn't been announced.
 
 ## How it is hosted
 
