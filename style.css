@@ -1,6 +1,6 @@
 /* Strickland Digital Studios site. One stylesheet, no third-party requests.
    Navy and blue come from the studio logo; green is TallyBin's own and is
-   only used inside the TallyBin panel. The brighter blue panel is Command Center. */
+   only used inside the TallyBin panel. The brighter blue panel is CommandCenter. */
 
 @font-face {
   font-family: "Inter";
@@ -154,8 +154,7 @@ tfoot td { border: 0; padding: 0; text-align: left; font-size: .9rem; color: var
 .site-footer li a { display: inline-block; padding: .4rem 0; }
 .site-footer p { margin: 0; }
 
-/* Command Center panel on the home page */
-.section-next { padding-top: 0; }
+/* CommandCenter panel on the home page */
 .product-cc { background: #193E90; --focus: var(--sky); }
 .product-cc p { color: #DBE6FB; }
 .product-cc .btn-white { color: #193E90; }
@@ -167,10 +166,10 @@ tfoot td { border: 0; padding: 0; text-align: left; font-size: .9rem; color: var
   .screen { height: 29rem; border-right: 0; border-radius: 18px 0 0 0; }
 }
 
-/* Command Center page */
+/* Product pages: CommandCenter and TallyBin */
 .cc-hero .wrap { display: block; padding-bottom: 0; }
 .cc-name { display: flex; align-items: center; gap: .8rem; font-weight: 700; font-size: 1.2rem; margin-bottom: 1.75rem; }
-.cc-name svg { width: 3rem; height: 3rem; flex: none; }
+.cc-name svg, .cc-name img { width: 3rem; height: 3rem; flex: none; }
 .cc-hero h1 { max-width: 21ch; }
 .cc-hero p { max-width: 41rem; }
 .cc-hero .stage { color: #FFFFFF; font-weight: 700; margin-top: 1.5rem; }
@@ -212,4 +211,15 @@ tfoot td { border: 0; padding: 0; text-align: left; font-size: .9rem; color: var
   .tablet img { border-width: 6px; border-radius: 16px 16px 0 0; }
   .shot { margin-right: -1.25rem; border-right: 0; border-radius: 14px 0 0 14px; }
   .shot img { width: 150%; max-width: none; }
+}
+.contact ul { max-width: 40rem; margin: 0 0 1.5rem; padding-left: 1.25rem; }
+.contact li { margin-bottom: .4rem; }
+.contact .btn { margin-top: .5rem; }
+.contact .no-date { border: 1px solid var(--line); background: var(--bg); border-radius: 10px; padding: 1rem 1.25rem; }
+.device { justify-self: center; width: min(17rem, 72vw); height: auto; border: 8px solid #020617; border-radius: 40px; box-shadow: 0 0 0 1px #475569; }
+.after-table { max-width: 42rem; margin: 1.25rem 0 0; }
+.links-row { display: flex; flex-wrap: wrap; align-items: center; gap: .9rem 1.5rem; }
+@media (min-width: 52rem) {
+  .show-device, .show-device.flip { grid-template-columns: 1fr 1fr; }
+  .show-device.flip .device { order: -1; }
 }
