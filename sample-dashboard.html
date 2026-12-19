@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live sample: Custom Solutions</title>
+<meta name="description" content="Run a made-up service business for a day: live map, scheduling, billing, forecasts, and linked owner, worker and customer screens.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#0F172A">
+<link rel="canonical" href="https://stricklanddigitalstudios.com/sample-dashboard.html">
+<link rel="icon" href="assets/brand/favicon-48.png" sizes="48x48" type="image/png">
+<link rel="icon" href="assets/brand/favicon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="assets/brand/apple-touch-icon.png">
+<link rel="preload" href="assets/fonts/inter-var-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="sample-dashboard.css">
+<script src="sample-dashboard.js" defer></script>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Strickland Digital Studios">
+<meta property="og:title" content="Live sample: Custom Solutions">
+<meta property="og:description" content="Run a made-up service business for a day: live map, scheduling, billing, forecasts, and linked owner, worker and customer screens.">
+<meta property="og:url" content="https://stricklanddigitalstudios.com/sample-dashboard.html">
+<meta property="og:image" content="https://stricklanddigitalstudios.com/assets/brand/og-image.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The Strickland Digital Studios logo.">
+<meta name="twitter:card" content="summary_large_image">
+</head>
+<body>
+<a class="skip" href="#view">Skip to content</a>
+<div class="strip"><p><b>Sample.</b> The business, people and numbers are made up. Nothing you do is saved or sent.</p><p><a href="custom-solutions.html">Back to Custom Solutions</a> <a href="custom-solutions.html#request">Ask for your own</a></p></div>
+<header class="top">
+  <div class="biz"><span class="logo" id="logo" aria-hidden="true"></span><b id="bizname"></b></div>
+  <nav id="nav" aria-label="Sample screens"></nav>
+  <div class="tools">
+    <button type="button" class="b" data-do="tour">Show me around</button>
+    <button type="button" class="b" data-do="yours">Make it yours</button>
+    <button type="button" class="b pri" data-do="ask">Ask the assistant</button>
+  </div>
+</header>
+<main id="view" tabindex="-1"></main>
+<noscript><p style="padding:2rem">This sample needs JavaScript to run.</p></noscript>
+<div class="clock" role="group" aria-label="Time of day">
+  <button type="button" class="b pri" data-do="play" id="play">Play the day</button>
+  <output id="now"></output>
+  <input type="range" id="time" min="420" max="1080" step="5" aria-label="Time of day">
+  <button type="button" class="b" data-do="reset">Start over</button>
+</div>
+<div id="toast" role="status"></div>
+<div id="tour" role="region" aria-label="Guided tour" hidden></div>
+<div id="tip" aria-hidden="true" hidden></div>
+<dialog id="dlg" aria-labelledby="dlg-t"></dialog>
+<dialog id="chat" class="side" aria-labelledby="chat-t"></dialog>
+</body>
+</html>

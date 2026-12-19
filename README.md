@@ -4,10 +4,14 @@ The company site for stricklanddigitalstudios.com. Plain HTML and one
 stylesheet: no build step, no cookies, no analytics, nothing loaded from
 another host.
 
-- `index.html`: home, TallyBin, CommandCenter, About and Contact
+- `index.html`: home, TallyBin, CommandCenter, Custom Solutions, About and Contact
 - `tallybin.html`: a short overview of TallyBin; the full site is `tallybin-site`.
   It repeats the plan prices and limits, so change both sites together
 - `command-center.html`: CommandCenter, in development
+- `custom-solutions.html`: software built for one business. Requests arrive by email
+- `sample-dashboard.html`, `.css`, `.js`: the live sample for Custom Solutions. It
+  has its own header, footer and styles. The business is made up and the page has to
+  say so; nothing is saved or sent. The assistant uses set rules, not AI, and says so
 - `site.js`: plays the clip at the top of the home page, with a pause button
 - `privacy.html`: privacy for this website and for email
 - `404.html`: shown for any address that doesn't exist; its links start with `/`
@@ -15,7 +19,7 @@ another host.
 - `style.css`: navy and blue from the studio logo; green only in the TallyBin panel,
   brighter blue only in the CommandCenter panel
 
-The header and footer are repeated in all five pages, so change each one.
+The header and footer are repeated in every page except the live sample, so change each one.
 
 ## Check it
 
@@ -38,6 +42,9 @@ python3 -m http.server 8795 --bind 127.0.0.1
   "Help test CommandCenter" section and the owner vets every request; always
   say that no testing start date has been set. Its screenshots are a demo with a made-up
   business, and the page has to say so.
+- Custom Solutions takes requests only. Show no prices until the owner approves
+  them, set no start date, and never suggest past projects or customers. Its
+  examples are labeled as examples.
 - Don't name or describe any other product that hasn't been announced.
 
 ## How it is hosted
