@@ -1,6 +1,6 @@
 /* Strickland Digital Studios site. One stylesheet, no third-party requests.
    Navy and blue come from the studio logo; green is TallyBin's own and is
-   only used inside the TallyBin panel. The brighter blue panel is CommandCenter. */
+   only used in the TallyBin panel and on the TallyBin page. The brighter blue panel is CommandCenter. */
 
 @font-face {
   font-family: "Inter";
@@ -153,6 +153,21 @@ tfoot td { border: 0; padding: 0; text-align: left; font-size: .9rem; color: var
 .site-footer ul { list-style: none; display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; margin: 0 0 1.25rem; padding: 0; }
 .site-footer li a { display: inline-block; padding: .4rem 0; }
 .site-footer p { margin: 0; }
+
+/* TallyBin page: the same layout in TallyBin's brand colors */
+.green { --navy: #14453A; --blue: #1F6F5C; --sky: #CDEBE0; --bg-alt: #F3F7F5; --ink: #14201C; --muted: #52615B; --line: #D9E3DE; --link: #1F6F5C; --focus: #14453A; }
+.green .hero { background: linear-gradient(150deg, #14453A, #1F6F5C); }
+.green .hero figcaption { background: none; }
+.green .hero p, .green .hero figcaption, .green .site-footer { color: #E1F2EB; }
+.green .hero .stage { color: #FFFFFF; }
+.green .hero .btn-blue { background: #F5A524; color: #14201C; }
+.green .btn-line { border-color: #CDEBE0; }
+.green .site-header, .green .hero, .green .site-footer { --focus: #F5A524; }
+.green .tablet img, .green .device { border-color: #0B1512; box-shadow: 0 0 0 1px #52615B; }
+@media (prefers-color-scheme: dark) {
+  .green { --blue: #6FD3B8; --bg: #0D1714; --bg-alt: #16231F; --ink: #E6EFEB; --muted: #9DB0A8; --line: #26372F; --link: #6FD3B8; --focus: #F5A524; }
+  .green .btn-blue { color: #0D1714; }
+}
 
 /* CommandCenter panel on the home page */
 .product-cc { background: #193E90; --focus: var(--sky); }
