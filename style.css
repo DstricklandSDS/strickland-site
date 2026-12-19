@@ -88,8 +88,8 @@ a:hover { text-decoration-thickness: 2px; }
 }
 .clip { justify-self: center; text-align: center; }
 .clip video { display: block; width: min(17rem, 72vw); height: auto; border: 8px solid #020617; border-radius: 40px; box-shadow: 0 0 0 1px #475569; }
-.clip button { margin-top: .75rem; min-height: 2.75rem; padding: .4rem .9rem; border: 0; background: none; color: #CBD5E5; font: 600 .95rem/1.2 var(--sans); text-decoration: underline; text-underline-offset: .2em; cursor: pointer; }
-.clip button:hover { color: #FFFFFF; }
+.clip > button { margin-top: .75rem; min-height: 2.75rem; padding: .4rem .9rem; border: 0; background: none; color: #CBD5E5; font: 600 .95rem/1.2 var(--sans); text-decoration: underline; text-underline-offset: .2em; cursor: pointer; }
+.clip > button:hover { color: #FFFFFF; }
 
 /* Sections */
 .section { padding: 4.5rem 0; }
@@ -244,3 +244,35 @@ tfoot td { border: 0; padding: 0; text-align: left; font-size: .9rem; color: var
 .custom li b { display: block; font: 700 1.3rem/1.3 var(--serif); }
 .custom li span { color: var(--muted); }
 @media (min-width: 52rem) { .custom { grid-template-columns: 1fr 1fr; gap: 4.5rem; } }
+
+/* iPhone and iPad demos. Phones start on iPhone and bigger screens on iPad;
+   the buttons set html[data-view], which changes every demo on the page. */
+.demo { display: grid; justify-items: center; align-content: start; gap: 1.1rem; min-width: 0; width: 100%; }
+.views { display: inline-flex; gap: .25rem; padding: .25rem; border-radius: 10px; background: var(--bg-alt); border: 1px solid var(--line); }
+.section-alt .views { background: var(--bg); }
+.views[hidden] { display: none; }
+.views button { min-height: 2.75rem; min-width: 5.5rem; padding: .4rem 1rem; border: 0; border-radius: 7px; background: none; color: var(--ink); font: 600 .95rem/1.2 var(--sans); cursor: pointer; }
+.views button:hover { text-decoration: underline; text-underline-offset: .2em; }
+.views [aria-pressed="true"] { background: var(--navy); color: #FFFFFF; }
+.hero .views, .product .views { background: rgb(255 255 255 / .1); border-color: rgb(255 255 255 / .35); }
+.hero .views button, .product .views button { color: #FFFFFF; }
+.hero .views [aria-pressed="true"], .product .views [aria-pressed="true"] { background: #FFFFFF; color: var(--navy); }
+@media (prefers-color-scheme: dark) { .views [aria-pressed="true"] { background: #FFFFFF; color: #0F172A; } }
+.demo .on-iphone { width: min(17rem, 72vw); height: auto; border: 8px solid #020617; border-radius: 40px; box-shadow: 0 0 0 1px #475569; }
+.demo .on-ipad { width: 100%; height: auto; border: 10px solid #020617; border-radius: 24px; box-shadow: 0 0 0 1px #475569; }
+html[data-view="iphone"] .on-ipad, html[data-view="ipad"] .on-iphone { display: none; }
+@media (max-width: 46rem) { html:not([data-view]) .on-ipad { display: none; } .demo .on-ipad { border-width: 6px; border-radius: 16px; } }
+@media (min-width: 46.01rem) { html:not([data-view]) .on-iphone { display: none; } }
+.peek { align-content: end; align-self: end; }
+.peek .on-iphone { width: min(17rem, 80%); height: 25rem; object-fit: cover; object-position: top; border-bottom: 0; border-radius: 34px 34px 0 0; }
+.peek .on-ipad { border-bottom: 0; border-radius: 20px 20px 0 0; }
+.tablet .on-iphone { width: min(19rem, 78vw); }
+.intro + .demo { margin-top: 2.25rem; }
+@media (min-width: 52rem) {
+  .hero .wrap:has(> .clip) { grid-template-columns: 1fr 1.15fr; }
+  .peek .on-iphone { width: 20rem; height: 34rem; }
+  .product-cc .peek .on-ipad { height: 29rem; object-fit: cover; object-position: left top; border-right: 0; border-radius: 18px 0 0 0; }
+  .show-device, .show-device.flip, .show:has(> .demo) { grid-template-columns: 5fr 7fr; }
+  .show.flip:has(> .demo) { grid-template-columns: 7fr 5fr; }
+  .show.flip .demo { order: -1; }
+}

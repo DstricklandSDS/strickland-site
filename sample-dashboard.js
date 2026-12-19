@@ -46,10 +46,14 @@ var WEEKS = [28400, 30100, 27900, 31800, 30600, 33200, 29800, 32500, 34100, 3300
 var STOCK = [6, 14, 3, 4, 9, 2, 8, 12], PAR = [6, 20, 4, 4, 12, 3, 10, 12], TOMORROW = [2, 4, 2, 1, 2, 1, 3, 2], COST = [95, 12, 140, 118, 22, 610, 34, 28];
 var PERHOUR = [142, 168, 131, 88, 154, 236, 187, 149];
 
+var TYPEPRICE = [340, 560, 430, 150, 650, 1850, 275, 390], TYPEMIN = [60, 75, 60, 45, 90, 150, 60, 75];
+var AREAS = [['Lakeside', 10, 14], ['North End', 50, 14], ['Eastside', 90, 34]];
+var FEATURES = { map: 'Live map of the team', schedule: 'Schedule that checks drive time', booking: 'Online booking', worker: 'Phone screen for workers', customer: 'Phone updates for customers', billing: 'Bills and reminders', cash: 'Cash forecast', parts: 'Parts and reordering', assistant: 'Assistant that answers questions' };
+var MINE = {}, NOTE = '', COSTS = { bills: '', price: '', mix: '', hours: '', rate: '' }, SHARE = false;
 var S, undo = [], playing = null, held = false, tourAt = -1, chartDraw = null;
 function fresh() {
   var keep = S || { trade: 'plumbing', name: '', color: COLORS[0][0] };
-  S = { T: 605, view: 'today', trade: keep.trade, name: keep.name, color: keep.color, tech: 'Ana', price: 0, days: 30, reminded: {}, ordered: 0, log: [], sched: 'all',
+  S = { T: 605, view: 'today', trade: keep.trade, name: keep.name, color: keep.color, tech: 'Ana', price: 0, days: 30, reminded: {}, ordered: 0, log: [], bk: { type: 0, area: 0, slot: null, name: '', id: null },
     jobs: START.map(function (a, i) { return { id: i, tech: a[0], cust: a[1], addr: a[2], type: a[3], start: a[4], dur: a[5], price: a[6], x: a[7], y: a[8], checks: [false, false, false] }; }) };
   undo = [];
 }
@@ -61,7 +65,7 @@ var partsOf = function (j) { return j.type === 'u' ? [7, 1] : trade().types[j.ty
 function hit(at) { return at !== undefined && at <= S.T; }
 function end(j) { return j.doneAt !== undefined ? Math.min(j.doneAt, j.start + j.dur) : j.start + j.dur; }
 function ends(j) { return hit(j.doneAt) ? j.doneAt : j.start + j.dur; }
-function seen() { return S.jobs.filter(function (j) { return j.type !== 'u' || S.T >= CALL; }); }
+function seen() { return S.jobs.filter(function (j) { return (j.type !== 'u' || S.T >= CALL) && (j.bookedAt === undefined || hit(j.bookedAt)); }); }
 function lane(t) { return seen().filter(function (j) { return j.tech === t; }).sort(function (a, b) { return a.start - b.start; }); }
 function trip(a, b) { return Math.max(5, Math.round((Math.abs(a.x - b.x) + Math.abs(a.y - b.y)) * .3)); }
 function legs(t) { // each job with when its drive starts
@@ -119,6 +123,22 @@ function fit(job, t, jobs) {
 function apply(p, jobs) {
   (jobs || S.jobs).forEach(function (j) { if (j.id === p.id) { j.tech = p.tech; j.start = p.start; } p.moves.forEach(function (m) { if (m.id === j.id) j.start = m.to; }); });
 }
+// Times a customer can book without moving anyone else, with the person who drives least.
+function openings(x, y, mins) {
+  var out = [], here = { x: x, y: y };
+  for (var t = Math.ceil((S.T + 30) / 30) * 30; t + mins <= 1035; t += 30) {
+    var best = null;
+    TECHS.forEach(function (who) {
+      var L = lane(who).filter(function (j) { return status(j) !== 'done'; }), prev = null, next = null;
+      L.forEach(function (j) { if (j.start <= t) prev = j; else if (!next) next = j; });
+      var from = prev || place(who), free = prev ? ends(prev) : S.T, drive = trip(from, here);
+      if (free + drive > t || (next && t + mins + trip(here, next) > next.start)) return;
+      if (!best || drive < best.drive) best = { t: t, who: who, drive: drive };
+    });
+    if (best) out.push(best);
+  }
+  return out;
+}
 var clone = function () { return JSON.parse(JSON.stringify(S.jobs)); };
 function save() { undo.push(clone()); if (undo.length > 20) undo.shift(); }
 function coverFor(t) { // share one person's remaining jobs among the others
@@ -135,6 +155,7 @@ function history() {
   seen().forEach(function (j) {
     if (!j.tech) { f.push([CALL, 'Urgent call from ' + j.cust]); return; }
     if (j.type === 'u') f.push([Math.min(S.T, j.gaveAt || CALL), j.tech + ' takes the urgent call']);
+    if (j.bookedAt !== undefined) f.push([j.bookedAt, j.cust + ' booked online for ' + clock(j.start)]);
     if (S.T >= j.start) f.push([j.start, j.tech + ' arrived at ' + j.cust]);
     if (status(j) === 'done') f.push([ends(j), j.tech + ' finished at ' + j.cust + ' (' + money(worth(j)) + ')']);
     if (hit(j.extraAt)) f.push([j.extraAt, j.cust + ' added a ' + trade().extra + ' (' + money(EXTRA) + ')']);
@@ -197,24 +218,48 @@ function parts() {
 function short() { return parts().filter(function (p) { return p.after < 1; }); }
 
 // ---------- Screens ----------
-var VIEWS = { today: 'Today', plan: 'Schedule', money: 'Money', parts: 'Parts', linked: 'Linked screens' };
+var VIEWS = { start: 'Start', today: 'Today', plan: 'Schedule', book: 'Booking', money: 'Money', parts: 'Parts', linked: 'Phones' };
+var pick = function (f) { return '<span data-pick="' + f + '"></span>'; };
+var BOARD = '<section class="card sched" tabindex="0" aria-label="Today’s schedule"><div class="board" id="board"><div class="hours">' + [7, 8, 9, 10, 11, 12, 1, 2, 3, 4, 5].map(function (h) { return '<span>' + h + '</span>'; }).join('') + '</div><div id="lanes"></div><div class="nowline" id="nowline"></div></div></section><section class="card"><h2>Schedule check</h2><ul class="list" id="check"></ul></section>';
+function mapCard() { return '<section class="card mapcard" id="map" aria-label="Live map"><svg viewBox="0 0 1000 600" role="img" aria-label="Map of today’s jobs and vans. The same details are in the team list and schedule.">' + land() + '<g id="routes"></g><g id="pins"></g><g id="vans">' + TECHS.map(function (t) { return '<g class="van" data-van="' + t + '" data-do="job" data-cur="' + t + '">' + vanArt(t) + '</g>'; }).join('') + '</g></svg><p class="mapkey"><span><i></i>Booked</span><span><i class="k2"></i>Under way</span><span><i class="k3"></i>Finished</span><span><i class="k4"></i>Urgent</span></p></section>'; }
+function drawMap() { put('pins', pins(seen())); put('routes', TECHS.map(route).join('')); document.querySelectorAll('[data-van]').forEach(function (g) { var t = g.dataset.van, c = current(t); g.style.cssText = van(t); g.dataset.a = c.id; g.dataset.tip = t + '\n' + doing(t); }); }
 var head = function (t, s, x) { return '<div class="head"><div><h1>' + t + '</h1><p class="m" id="sub">' + s + '</p></div>' + (x || '') + '</div>'; };
+var field = function (k, label, pre) { return '<label class="f">' + label + '<span class="num">' + (pre || '') + '<input type="number" inputmode="decimal" min="0" data-cost="' + k + '" placeholder="0" value="' + esc(COSTS[k]) + '"></span></label>'; };
 var SHELL = {
-  today: function () { return head('Thursday at a glance', 'Press Play the day, or drag the clock, and watch everything move.') + '<dl class="tiles" id="tiles"></dl><div class="two"><section class="card mapcard" aria-label="Live map"><svg viewBox="0 0 1000 600" role="img" aria-label="Map of today’s jobs and vans. The same details are in the team list and schedule.">' + land() + '<g id="routes"></g><g id="pins"></g><g id="vans">' + TECHS.map(function (t) { return '<g class="van" data-van="' + t + '" data-do="job" data-cur="' + t + '">' + vanArt(t) + '</g>'; }).join('') + '</g></svg><p class="mapkey"><span><i></i>Booked</span><span><i class="k2"></i>Under way</span><span><i class="k3"></i>Finished</span><span><i class="k4"></i>Urgent</span></p></section><section class="card"><h2>Needs a decision</h2><ul class="list" id="needs"></ul></section></div><div class="two even"><section class="card"><h2>The team right now</h2><ul class="list team" id="team"></ul></section><section class="card"><h2>What’s happened</h2><ul class="feed" id="feed" tabindex="0" aria-label="What’s happened"></ul></section></div>'; },
-  plan: function () { return head('Schedule', 'Drag a job to another time or person. Drive time is checked for you.', '<div class="row">' + btn('Undo', 'undo') + btn('Someone has to leave early', 'early') + '</div>') + '<section class="card sched" tabindex="0" aria-label="Today’s schedule"><div class="board" id="board"><div class="hours">' + [7, 8, 9, 10, 11, 12, 1, 2, 3, 4, 5].map(function (h) { return '<span>' + h + '</span>'; }).join('') + '</div><div id="lanes"></div><div class="nowline" id="nowline"></div></div></section><section class="card"><h2>Schedule check</h2><ul class="list" id="check"></ul></section>'; },
-  money: function () { return head('Money', 'Where the business stands, and what happens if you change something.', btn('Download today’s jobs', 'csv')) + '<dl class="tiles" id="tiles"></dl><section class="card fore"><h2>Cash for the next 10 weeks</h2><div class="row" style="gap:1rem 2rem"><label class="sl"><span>Raise prices by <b id="pv"></b></span><input type="range" id="price" min="0" max="15" step="1"></label><label class="sl"><span>Customers pay within <b id="dv"></b></span><input type="range" id="days" min="10" max="45" step="1"></label></div><div id="cash"></div></section><div class="two even"><section class="card"><h2>Sales by week</h2><div id="weeks"></div></section><section class="card"><h2>What each hour of work brings in</h2><ul class="hb" id="hourly"></ul></section></div><section class="card"><h2>Unpaid bills</h2><div class="scroll" tabindex="0" role="region" aria-label="Unpaid bills"><table id="bills"></table></div></section>'; },
-  parts: function () { return head('Parts', 'Stock goes down as jobs finish, and tomorrow’s jobs are already counted.', btn('Draft the order', 'order', undefined, 'pri')) + '<section class="card"><div class="scroll" tabindex="0" role="region" aria-label="Parts"><table id="partst"></table></div></section>'; },
-  linked: function () { return head('One business, three screens', 'Use the two phones and watch the owner’s screen change.', '<label class="row"><b>Follow</b> <select class="s" id="techpick">' + TECHS.map(function (t) { return '<option>' + t + '</option>'; }).join('') + '</select></label>') + '<div class="linked"><section><div class="who"><h2>What the ' + trade().worker + ' sees</h2></div><div class="phone" id="tphone"></div></section><section><div class="who"><h2>What the customer sees</h2></div><div class="phone" id="cphone"></div></section><section class="two" style="grid-template-columns:1fr"><div class="who" style="margin:0"><h2>What you see</h2></div><dl class="tiles" id="tiles"></dl><div class="card"><h2>What’s happened</h2><ul class="feed" id="feed" tabindex="0" aria-label="What’s happened"></ul></div></section></div>'; }
+  start: function () { return '<div class="open"><div><h1>What gets in the way of a good day?</h1><p class="m">Pick the one that sounds like you. Each story takes about a minute.</p><div class="probs">' + [['mess', 'My schedule falls apart', 'One emergency, and the whole day has to move.'], ['bills', 'I forget to bill people', 'The work gets done, and the money comes in late or never.'], ['ahead', 'I can’t see what’s coming', 'I find out cash is tight when it’s already tight.']].map(function (p) { return '<button type="button" data-do="story" data-a="' + p[0] + '"><b>' + p[1] + '</b><span>' + p[2] + '</span></button>'; }).join('') + '</div><div class="row">' + btn('Show me everything', 'story', 'all') + btn('Let me explore', 'go', 'today') + '</div></div>' + mapCard() + '</div>' +
+    '<section class="card" id="costs"><h2>What is it costing you?</h2><p class="m">Type in your own numbers. Rough guesses are fine, and you can leave any of them blank.</p><div class="calc"><div class="fields">' + field('bills', 'Finished jobs you don’t bill, each month') + field('mix', 'Jobs lost to mix-ups, each month') + field('price', 'What a typical job brings in', '$') + field('hours', 'Hours a week on scheduling and paperwork') + field('rate', 'What an hour of your time is worth', '$') + '</div><div id="sum" aria-live="polite"></div></div></section>'; },
+  book: function () { return head('Online booking', 'Book a visit on the customer’s phone and watch it land on your schedule.', '<div class="row">' + pick('booking') + btn('Undo', 'undo') + '</div>') + '<div class="booking"><section><div class="who"><h2>What the customer sees</h2></div><div class="phone" id="bphone"></div></section><div class="col"><div class="who" style="margin:0"><h2>What you see</h2></div>' + BOARD + '</div></div>'; },
+  today: function () { return head('Thursday at a glance', 'Press Play the day, or drag the clock, and watch everything move.', pick('map')) + '<dl class="tiles" id="tiles"></dl><div class="two">' + mapCard() + '<section class="card"><h2>Needs a decision</h2><ul class="list" id="needs"></ul></section></div><div class="two even"><section class="card"><h2>The team right now</h2><ul class="list team" id="team"></ul></section><section class="card"><h2>What’s happened</h2><ul class="feed" id="feed" tabindex="0" aria-label="What’s happened"></ul></section></div>'; },
+  plan: function () { return head('Schedule', 'Drag a job to another time or person. Drive time is checked for you.', '<div class="row">' + pick('schedule') + btn('Undo', 'undo') + btn('Someone has to leave early', 'early') + '</div>') + BOARD; },
+  money: function () { return head('Money', 'Where the business stands, and what happens if you change something.', '<div class="row">' + pick('billing') + btn('Download today’s jobs', 'csv') + '</div>') + '<dl class="tiles" id="tiles"></dl><section class="card fore"><div class="head" style="margin-bottom:.75rem"><h2>Cash for the next 10 weeks</h2>' + pick('cash') + '</div><div class="row" style="gap:1rem 2rem"><label class="sl"><span>Raise prices by <b id="pv"></b></span><input type="range" id="price" min="0" max="15" step="1"></label><label class="sl"><span>Customers pay within <b id="dv"></b></span><input type="range" id="days" min="10" max="45" step="1"></label></div><div id="cash"></div></section><div class="two even"><section class="card"><h2>Sales by week</h2><div id="weeks"></div></section><section class="card"><h2>What each hour of work brings in</h2><ul class="hb" id="hourly"></ul></section></div><section class="card"><h2>Unpaid bills</h2><div class="scroll" tabindex="0" role="region" aria-label="Unpaid bills"><table id="bills"></table></div></section>'; },
+  parts: function () { return head('Parts', 'Stock goes down as jobs finish, and tomorrow’s jobs are already counted.', '<div class="row">' + pick('parts') + btn('Draft the order', 'order', undefined, 'pri') + '</div>') + '<section class="card"><div class="scroll" tabindex="0" role="region" aria-label="Parts"><table id="partst"></table></div></section>'; },
+  linked: function () { return head('One business, three screens', 'Use the two phones and watch the owner’s screen change.', '<label class="row"><b>Follow</b> <select class="s" id="techpick">' + TECHS.map(function (t) { return '<option>' + t + '</option>'; }).join('') + '</select></label>') + '<div class="linked"><section><div class="who"><h2>What the ' + trade().worker + ' sees</h2>' + pick('worker') + '</div><div class="phone" id="tphone"></div></section><section><div class="who"><h2>What the customer sees</h2>' + pick('customer') + '</div><div class="phone" id="cphone"></div></section><section class="two" style="grid-template-columns:1fr"><div class="who" style="margin:0"><h2>What you see</h2></div><dl class="tiles" id="tiles"></dl><div class="card"><h2>What’s happened</h2><ul class="feed" id="feed" tabindex="0" aria-label="What’s happened"></ul></div></section></div>'; }
 };
+function costSum() {
+  var n = function (k) { return Math.max(0, parseFloat(COSTS[k]) || 0); };
+  var o = [['Work you didn’t bill', n('bills') * n('price') * 12], ['Jobs lost to mix-ups', n('mix') * n('price') * 12], ['Your time', n('hours') * n('rate') * 50]];
+  return { rows: o, total: add(o, function (x) { return x[1]; }), half: (n('bills') || n('mix')) && !n('price') ? 'what a typical job brings in' : n('hours') && !n('rate') ? 'what an hour of your time is worth' : '' };
+}
+function drawCosts() {
+  var c = costSum();
+  put('sum', c.total ? '<p class="m">About</p><p class="big">' + money(c.total) + '</p><p class="m">a year, from your numbers</p><dl class="kv">' + c.rows.filter(function (x) { return x[1]; }).map(function (x) { return '<dt>' + x[0] + '</dt><dd>' + money(x[1]) + '</dd>'; }).join('') + '</dl><p class="m">' + (c.half ? 'Add ' + c.half + ' to see the rest. ' : '') + 'A rough guide, not a promise of savings. Time is counted over 50 weeks.</p>' + btn('Plan my version', 'mine', undefined, 'pri') : '<p class="m">' + (c.half ? 'Now add ' + c.half + '.' : 'Your yearly total will show here.') + '</p>');
+}
+function bookPhone() {
+  var b = S.bk, T = trade(), a = AREAS[b.area], j = b.id !== null && S.jobs[b.id];
+  if (j && j.bookedAt !== undefined) return '<header><b>You’re booked</b>' + esc(biz()) + '</header><div class="in"><div><h3>' + work(j) + '</h3><p>Today at ' + clock(j.start) + '<br>' + j.tech + ' will be there.</p></div><p class="m">You’ll get a live map when ' + j.tech + ' is on the way.</p>' + btn('Book another', 'again', undefined, 'pri') + '</div>';
+  var o = openings(a[1], a[2], TYPEMIN[b.type]); if (!o.some(function (x) { return x.t === b.slot; })) b.slot = null;
+  return '<header><b>Book a visit</b>' + esc(biz()) + '</header><div class="in"><label class="f">What do you need?<select data-bk="type" data-k="bktype">' + T.types.map(function (t, i) { return '<option value="' + i + '"' + (i === b.type ? ' selected' : '') + '>' + t[0] + '</option>'; }).join('') + '</select></label><label class="f">Where are you?<select data-bk="area" data-k="bkarea">' + AREAS.map(function (x, i) { return '<option value="' + i + '"' + (i === b.area ? ' selected' : '') + '>' + x[0] + '</option>'; }).join('') + '</select></label><div class="f" role="group" aria-label="Open times today">Open times today<div class="slots">' + (o.map(function (x) { return '<button type="button" data-do="slot" data-a="' + x.t + '" data-k="sl' + x.t + '" aria-pressed="' + (x.t === b.slot) + '">' + clock(x.t) + '</button>'; }).join('') || '<p class="m" style="font-weight:400">Nothing left today for this job. Try a shorter one, or press Start over.</p>') + '</div></div><label class="f">Your name<input id="bkname" data-k="bkname" maxlength="24" autocomplete="off" placeholder="Made-up is fine"></label><p class="m">From ' + money(TYPEPRICE[b.type]) + ', about ' + TYPEMIN[b.type] + ' minutes</p>' + btn(b.slot ? 'Book ' + clock(b.slot) : 'Pick a time', 'bookit', undefined, 'pri').replace('<button', b.slot ? '<button' : '<button disabled') + '</div>';
+}
 var FILL = {
+  start: function () { drawMap(); drawCosts(); },
+  book: function () { FILL.plan(); put('bphone', bookPhone()); var n = $('bkname'); if (n && n.value !== S.bk.name) n.value = S.bk.name; },
   today: function () {
-    put('tiles', tiles()); put('needs', needsHtml()); put('feed', feedHtml()); put('pins', pins(seen())); put('routes', TECHS.map(route).join(''));
-    document.querySelectorAll('[data-van]').forEach(function (g) { var t = g.dataset.van, c = current(t); g.style.cssText = van(t); g.dataset.a = c.id; g.dataset.tip = t + '\n' + doing(t); });
+    put('tiles', tiles()); put('needs', needsHtml()); put('feed', feedHtml()); drawMap();
     put('team', TECHS.map(function (t) { var c = current(t); return '<li><span class="av" aria-hidden="true">' + t.slice(0, 2) + '</span><div><b>' + t + '</b><span>' + esc(doing(t)) + '</span></div>' + btn('See job', 'job', c.id) + '</li>'; }).join(''));
   },
   plan: function () {
     var pc = function (m) { return m / 660 * 100; }, bad = clashes().map(function (o) { return o.j.id; });
-    var block = function (j) { var s = status(j), b = s === 'booked'; return '<button type="button" class="job ' + s + (bad.indexOf(j.id) >= 0 ? ' clash' : '') + '" style="left:' + pc((s === 'new' ? S.T : j.start) - 420) + '%;width:' + pc((s === 'done' ? Math.max(20, ends(j) - j.start) : j.dur) - 3) + '%" data-do="job" data-a="' + j.id + '" data-k="b' + j.id + '"' + (b ? ' data-drag="' + j.id + '"' : '') + ' data-tip="' + esc(j.cust + '\n' + work(j) + '\n' + (s === 'new' ? 'Needs someone' : clock(j.start) + ' to ' + clock(ends(j)) + ', ' + SAY[s].toLowerCase())) + '"><b>' + esc(j.cust) + '</b><span>' + work(j) + '</span><span>' + (s === 'new' ? 'Urgent' : clock(j.start)) + '</span></button>'; };
+    var block = function (j) { var s = status(j), b = s === 'booked'; return '<button type="button" class="job ' + s + (bad.indexOf(j.id) >= 0 ? ' clash' : '') + (j.bookedAt !== undefined ? ' online' : '') + '" style="left:' + pc((s === 'new' ? S.T : j.start) - 420) + '%;width:' + pc((s === 'done' ? Math.max(20, ends(j) - j.start) : j.dur) - 3) + '%" data-do="job" data-a="' + j.id + '" data-k="b' + j.id + '"' + (b ? ' data-drag="' + j.id + '"' : '') + ' data-tip="' + esc(j.cust + '\n' + work(j) + '\n' + (s === 'new' ? 'Needs someone' : clock(j.start) + ' to ' + clock(ends(j)) + ', ' + SAY[s].toLowerCase())) + '"><b>' + esc(j.cust) + '</b><span>' + work(j) + '</span><span>' + (s === 'new' ? 'Urgent' : clock(j.start)) + '</span></button>'; };
     var un = seen().filter(function (j) { return !j.tech; });
     put('lanes', (un.length ? '<div class="lane un"><b>No one yet</b><div class="track">' + un.map(block).join('') + '</div></div>' : '') + TECHS.map(function (t) { return '<div class="lane" data-lane="' + t + '"><b>' + t + '</b><div class="track">' + lane(t).map(block).join('') + '</div></div>'; }).join(''));
     $('nowline').style.left = 'calc(8rem + (100% - 8rem) * ' + Math.max(0, Math.min(1, (S.T - 420) / 660)) + ')';
@@ -312,6 +357,40 @@ function yoursDlg() {
   open('<h2 id="dlg-t">Make it yours</h2><p class="m">See how it could look for your business. This stays on your device and is gone when you leave.</p><div class="stack"><label class="f">Business name<input id="yname" maxlength="32" autocomplete="off" value="' + esc(S.name) + '" placeholder="Type your business name"></label><label class="f">Kind of work<select id="ytrade">' + Object.keys(TRADES).map(function (k) { return '<option value="' + k + '"' + (k === S.trade ? ' selected' : '') + '>' + TRADES[k].label + '</option>'; }).join('') + '</select></label><div class="f">Color<div class="sw">' + COLORS.map(function (c) { return '<button type="button" data-do="color" data-a="' + c[0] + '" aria-label="' + c[1] + '" aria-pressed="' + (c[0] === S.color) + '" style="background:' + c[0] + '"></button>'; }).join('') + '</div></div></div>' + foot(btn('Done', 'close', undefined, 'pri')));
 }
 
+function request() {
+  var c = costSum(), L = Object.keys(MINE).filter(function (k) { return MINE[k]; }).map(function (k) { return '- ' + FEATURES[k]; });
+  return 'mailto:support@stricklanddigitalstudios.com?subject=' + encodeURIComponent('Custom project request') + '&body=' + encodeURIComponent(['Hi,', '', 'I tried the live sample and would like to ask about a custom project.', '', 'Parts I liked:', L.join('\r\n') || '- Not sure yet', '', 'What I’d like to fix or add: ' + NOTE].concat(SHARE && c.total ? ['My rough estimate of what it costs me now: ' + money(c.total) + ' a year'] : [], ['', 'Full name:', 'Phone number:', 'Business name, and city and state: ' + S.name, 'What the business does, and how many people work in it:', 'Tools it would need to work with:', 'When I need it, and why:', 'Budget I have in mind (not sure is fine):', '', 'I understand that sending this doesn’t commit either of us to anything.']).join('\r\n'));
+}
+function mineDlg() {
+  var c = costSum();
+  open('<h2 id="dlg-t">My version</h2><p class="m">Tick what would help most. We’d start with one or two of these and add more later.</p><div class="stack"><div class="ticks">' + Object.keys(FEATURES).map(function (k) { return '<label class="chk"><input type="checkbox" data-mine="' + k + '"' + (MINE[k] ? ' checked' : '') + '>' + FEATURES[k] + '</label>'; }).join('') + '</div><label class="f">Anything else you’d want?<textarea id="note" rows="3" maxlength="400">' + esc(NOTE) + '</textarea></label>' + (c.total ? '<label class="chk"><input type="checkbox" id="share"' + (SHARE ? ' checked' : '') + '>Include my estimate of ' + money(c.total) + ' a year</label>' : '') + '<p class="m">The button opens an email with your choices filled in. Nothing is sent until you send it. Our <a href="privacy.html" target="_top">privacy page</a> says how we use what you send.</p></div>' + foot(btn('Keep looking', 'close') + '<a class="b pri" id="mail" href="' + esc(request()) + '">Email my request</a>'));
+}
+// ---------- iPhone and iPad ----------
+// The frame holds this same page. The day carries over each way, so nothing starts again.
+var device = '';
+window.handoff = function () { pause(); return JSON.stringify({ S: S, MINE: MINE, NOTE: NOTE, COSTS: COSTS, SHARE: SHARE, undo: undo }); };
+window.takeover = function (j) { var d = JSON.parse(j), v = d.S.view; S = d.S; MINE = d.MINE; NOTE = d.NOTE; COSTS = d.COSTS; SHARE = d.SHARE; undo = d.undo; brand(); S.demo = S.demo && v === 'start'; go(v); };
+function real() { return matchMedia('(pointer: coarse)').matches && innerWidth < 1400; } // already on a tablet
+function marks() { document.querySelectorAll('#views button').forEach(function (b) { var a = b.dataset.a; b.setAttribute('aria-pressed', String(a === device)); if (a === 'ipad') b.hidden = real(); if (!a) b.textContent = real() ? 'iPad' : 'Full window'; }); }
+function fitBench() {
+  if (!device) return;
+  var b = $('bench'), phone = device === 'iphone', w = phone ? 390 : 1180, h = phone ? 844 : 820, edge = phone ? 12 : 18, room = innerHeight - document.querySelector('.strip').offsetHeight;
+  b.style.height = room + 'px'; var f = b.firstChild;
+  f.style.cssText = 'width:' + w + 'px;height:' + h + 'px;padding:' + edge + 'px;box-sizing:content-box;border-radius:' + (phone ? 54 : 34) + 'px;transform:translate(-50%,-50%) scale(' + Math.min(1, (room - 32) / (h + edge * 2), (innerWidth - 32) / (w + edge * 2)) + ')';
+  f.firstChild.style.borderRadius = (phone ? 42 : 16) + 'px';
+}
+function show(d) {
+  var b = $('bench'), f = b.querySelector('iframe');
+  if (d === device) return;
+  if (!d) { var back = f.contentWindow.handoff && f.contentWindow.handoff(); device = ''; b.hidden = true; b.textContent = ''; document.documentElement.classList.remove('benched'); if (back) takeover(back); marks(); return; }
+  tour(-1); closeAll(); window.scrollTo(0, 0); device = d;
+  if (!f) { pause(); document.documentElement.classList.add('benched'); b.hidden = false; b.innerHTML = '<div><iframe src="sample-dashboard.html" title="The live sample at device size"></iframe></div>'; }
+  fitBench(); marks();
+}
+window.addEventListener('resize', function () { fitBench(); marks(); });
+
+function count() { var n = Object.keys(MINE).filter(function (k) { return MINE[k]; }).length; put('mine', 'My version' + (n ? ' (' + n + ')' : '')); document.querySelectorAll('[data-pick]').forEach(function (e) { var f = e.dataset.pick; put(e, '<button type="button" class="b add" data-do="pick" data-a="' + f + '" data-k="pk' + f + '" aria-pressed="' + !!MINE[f] + '">' + (MINE[f] ? '✓ In my version' : '+ Add to my version') + '<span class="vh">: ' + FEATURES[f] + '</span></button>'); }); }
+
 // ---------- The assistant ----------
 var ASK = ['What needs me right now?', 'What if Marcus has to leave early?', 'Which jobs make the most money?', 'Who owes us money?', 'Where is everyone?', 'Will we hit today’s goal?'];
 var talk = [];
@@ -329,39 +408,90 @@ function answer(q) {
   if (j) { var st = status(j); return '<p><b>' + esc(j.cust) + ':</b> ' + SAY[st].toLowerCase() + (j.tech ? ', ' + j.tech + ' at ' + clock(j.start) : '') + '.</p>' + btn('See the job', 'job', j.id); }
   return '<p>This sample can’t answer that one. Try a question from the list, or ask about a customer or someone on the team.</p>';
 }
-function chat() { pause(); var d = $('chat'); if (!d.open) d.showModal(); put(d, '<button type="button" class="x" data-do="closechat" aria-label="Close">×</button><h2 id="chat-t">Assistant</h2><p class="m">The answers come from the sample’s live data, using set rules. A real one could use AI, and would ask before acting.</p><div class="log" id="log" aria-live="polite">' + talk.map(function (t) { return '<div class="' + t[0] + '">' + t[1] + '</div>'; }).join('') + '</div><div class="sugg">' + ASK.map(function (q) { return btn(q, 'q', q); }).join('') + '</div><form class="row" id="askf" style="flex-wrap:nowrap"><input class="b" style="flex:1;min-width:0;font-weight:400" id="askq" data-k="askq" autocomplete="off" aria-label="Ask a question" placeholder="Ask about a job or person"><button class="b pri">Ask</button></form>'); $('log').scrollTop = 1e6; }
+function chat() { pause(); var d = $('chat'); if (!d.open) d.showModal(); put(d, '<button type="button" class="x" data-do="closechat" aria-label="Close">×</button><h2 id="chat-t">Assistant</h2><p class="m">The answers come from the sample’s live data, using set rules. A real one could use AI, and would ask before acting.</p>' + pick('assistant') + '<div class="log" id="log" aria-live="polite">' + talk.map(function (t) { return '<div class="' + t[0] + '">' + t[1] + '</div>'; }).join('') + '</div><div class="sugg">' + ASK.map(function (q) { return btn(q, 'q', q); }).join('') + '</div><form class="row" id="askf" style="flex-wrap:nowrap"><input class="b" style="flex:1;min-width:0;font-weight:400" id="askq" data-k="askq" autocomplete="off" aria-label="Ask a question" placeholder="Ask about a job or person"><button class="b pri">Ask</button></form>'); count(); $('log').scrollTop = 1e6; }
 function ask(q) { talk.push(['q', esc(q)], ['a', answer(q)]); chat(); $('askq').focus(); }
 
-// ---------- The tour ----------
-var TOUR = [
-  ['Every van, job and bill in one place', 'It’s 10:05 on a Thursday. The map, team and money are all worked out from the same live day.', function () { fresh(); go('today'); }],
-  ['An urgent call comes in', 'The sample compares everyone’s location, drive time and later jobs, and suggests who to send. Press Find the best fit.', function () { S.T = CALL + 5; go('today'); }],
-  ['The schedule checks itself', 'Drag a job on top of another one. You’ll be told who will be late, and one button fixes it.', function () { var u = S.jobs[14]; if (!u.tech) give(u, TECHS.map(function (t) { return fit(u, t); }).sort(function (a, b) { return a.cost - b.cost; })[0]); go('plan'); }],
-  ['Everyone gets their own screen', 'On the first phone, check off the steps, sign and finish. The customer’s phone and your totals change right away.', function () { S.T = Math.max(S.T, 640); S.tech = 'Ana'; go('linked'); }],
-  ['See what’s coming', 'Move the sliders to see what a price change or faster payments would do to your cash.', function () { S.days = 20; S.price = 4; go('money'); }],
-  ['Ask, then decide', 'Open the assistant and ask what happens if Marcus leaves early. It makes the plan, and you approve it.', function () { go('plan'); }],
-  ['Now make it yours', 'Press Make it yours and type in your business name. Yours would be built around how you already work.', function () { go('today'); }]
-];
-function tour(i) { tourAt = i; var t = $('tour'); if (i < 0 || i >= TOUR.length) { t.hidden = true; tourAt = -1; return; } pause(); TOUR[i][2](); t.hidden = false; put(t, '<h2>' + TOUR[i][0] + '</h2><p>' + TOUR[i][1] + '</p><div class="row"><span class="m">' + (i + 1) + ' of ' + TOUR.length + '</span><span class="row">' + btn('End', 'endtour') + (i ? btn('Back', 'step', i - 1) : '') + (i < TOUR.length - 1 ? btn('Next', 'step', i + 1, 'pri') : '') + '</span></div>'); }
+// ---------- The stories ----------
+// Each step: title, words (or a function that works them out), what to do, what to point at.
+function bestFor(j) { return TECHS.map(function (t) { return fit(j, t); }).sort(function (a, b) { return a.cost - b.cost; })[0]; }
+function calm(t) { fresh(); S.T = CALL; give(S.jobs[14], bestFor(S.jobs[14])); undo = []; S.T = t; } // a day where the urgent call is already handled
+var sent = null;
+var STORIES = {
+  mess: [
+    ['It’s 10:22, and an urgent call comes in', 'Everyone is busy. Normally you’d start phoning around to see who could get there.', function () { fresh(); S.T = CALL + 2; go('today'); }, '#needs'],
+    ['It already knows who should go', function () { return sent.tech + ' can be there by ' + clock(sent.start) + ', and ' + (sent.moves.length ? plural(sent.moves.length, 'later job') + ' moves to make room.' : 'nobody else has to wait.') + ' It compared everyone’s location, drive time and later jobs.'; }, function () { fresh(); S.T = CALL + 2; sent = bestFor(S.jobs[14]); give(S.jobs[14], sent); go('plan'); }, '[data-do=job][data-a="14"]'],
+    ['Then someone books a job too close', 'K. Adams gets moved to Marcus, with no time to finish and drive to the next customer. You’re warned before anyone is let down.', function () { calm(CALL + 4); S.jobs[3].tech = 'Marcus'; S.jobs[3].start = 795; go('plan'); }, '#check'],
+    ['One button puts it right', 'The later times shift just enough to fit every drive. The day holds together, and you didn’t make a single call.', function () { calm(CALL + 4); S.jobs[3].tech = 'Marcus'; S.jobs[3].start = 795; go('plan'); DO.retime('Marcus'); }, '#board']
+  ],
+  bills: [
+    ['It’s 3:00, and nobody has sent a bill', function () { return plural(unbilled().length, 'job') + ' are finished. That’s ' + money(add(unbilled(), worth)) + ' you’ve earned but haven’t asked for.'; }, function () { calm(900); go('today'); }, '#tiles > div:nth-child(3)'],
+    ['The bills write themselves', 'Each one comes from the finished job, with any extra work included. You look them over and approve them together.', function () { calm(900); unbilled().forEach(function (j) { j.billedAt = S.T; }); go('today'); }, '#tiles > div:nth-child(3)'],
+    ['Late payers get a polite nudge', 'Reminders are drafted for you. You can change the words, and nothing goes out until you say so.', function () { calm(900); unbilled().forEach(function (j) { j.billedAt = S.T; }); go('money'); }, '#bills'],
+    ['Customers pay from their phone', 'They see the total as soon as the work is done. Press Pay now to try it.', function () { calm(900); S.tech = 'Ana'; go('linked'); }, '#cphone']
+  ],
+  ahead: [
+    ['Week 5 is going to hurt', function () { return 'A tax payment is coming, and cash drops to ' + money(Math.min.apply(null, cash(0, 30))) + '. You can see it five weeks early, while there’s time to act.'; }, function () { calm(640); S.price = 0; S.days = 30; go('money'); }, '.fore'],
+    ['What if customers paid 10 days sooner?', function () { return 'The lowest point becomes ' + money(Math.min.apply(null, cash(0, 20))) + '. Same work and same prices, just paid faster.'; }, function () { calm(640); S.days = 20; go('money'); }, '.fore'],
+    ['And if prices went up 4%?', 'Try it before you commit to it. Move the sliders yourself and watch the line.', function () { calm(640); S.days = 20; S.price = 4; go('money'); }, '.fore'],
+    ['Tomorrow is covered too', 'It counts the parts tomorrow’s jobs need and drafts the order today, so nobody shows up empty-handed.', function () { calm(640); go('parts'); }, '#partst']
+  ],
+  all: [
+    ['Every van, job and bill in one place', 'It’s 10:05 on a Thursday. The map, team and money all come from the same live day.', function () { fresh(); go('today'); }, '#map'],
+    ['An urgent call comes in', 'Press Find the best fit. It compares everyone’s location, drive time and later jobs.', function () { fresh(); S.T = CALL + 5; go('today'); }, '#needs'],
+    ['The schedule checks itself', 'Drag a job on top of another one. You’ll be told who will be late, and one button fixes it.', function () { calm(CALL + 5); go('plan'); }, '#board'],
+    ['Customers book themselves in', 'Pick a time on the phone. Only times that really work are offered, and the job lands on the schedule.', function () { calm(CALL + 5); go('book'); }, '#bphone'],
+    ['Everyone gets their own screen', 'On the first phone, check off the steps, sign and finish. The customer’s phone and your totals change right away.', function () { calm(640); S.tech = 'Ana'; go('linked'); }, '#tphone'],
+    ['See what’s coming', 'Move the sliders to see what a price change or faster payments would do to your cash.', function () { calm(640); S.days = 20; S.price = 4; go('money'); }, '.fore'],
+    ['Ask, then decide', 'Open the assistant and ask what happens if Marcus leaves early. It makes the plan, and you approve it.', function () { calm(640); go('plan'); }, '[data-do=ask]']
+  ]
+};
+var story = 'all';
+function unspot() { document.querySelectorAll('.spot').forEach(function (e) { e.classList.remove('spot'); }); }
+// Highlight what the step is about and scroll it clear of the story card.
+function aim() {
+  if (tourAt < 0) return;
+  var t = $('tour'), top = document.querySelector('.top'), e = document.querySelector(STORIES[story][tourAt][3]); unspot(); window.scrollTo(0, 0); if (!e) return; e.classList.add('spot');
+  var side = e.closest('.sched'); if (side && e !== side && e.id !== 'board') side.scrollLeft = e.offsetLeft - 40;
+  var room = t.getBoundingClientRect().top - 12, head = getComputedStyle(top).position === 'sticky' ? top.offsetHeight + 12 : 14, r = e.getBoundingClientRect();
+  if (r.bottom > room) window.scrollBy(0, Math.min(r.bottom - room + 8, r.top - head));
+}
+function tour(i) {
+  var L = STORIES[story], t = $('tour'); unspot(); tourAt = i; document.documentElement.classList.toggle('touring', i >= 0 && i < L.length);
+  if (i < 0 || i >= L.length) { t.hidden = true; tourAt = -1; present(false); return; }
+  pause(); put('toast', ''); var x = L[i], lastOne = i === L.length - 1; x[2](); put('toast', ''); t.hidden = false;
+  put(t, '<h2 tabindex="-1">' + x[0] + '</h2><p>' + (typeof x[1] === 'function' ? x[1]() : x[1]) + '</p>' + (lastOne ? '<div class="row end">' + btn('What is it costing me?', 'costs') + btn('Plan my version', 'mine', undefined, 'pri') + '</div>' : '') + '<div class="row nav"><span class="m">' + (i + 1) + ' of ' + L.length + '</span><span class="row">' + btn(lastOne ? 'Close' : 'End', 'endtour') + (i ? btn('Back', 'step', i - 1) : '') + (lastOne ? '' : btn('Next', 'step', i + 1, 'pri')) + '</span></div>');
+  aim();
+  t.querySelector('h2').focus({ preventScroll: true });
+}
+function present(on) {
+  document.documentElement.classList.toggle('present', on); put('present', on ? 'Stop presenting' : 'Present');
+  var d = document, f = d.fullscreenElement || d.webkitFullscreenElement;
+  try { if (on && !f) { var q = d.documentElement.requestFullscreen || d.documentElement.webkitRequestFullscreen, p = q && q.call(d.documentElement); if (p && p.catch) p.catch(function () {}); } else if (!on && f) (d.exitFullscreen || d.webkitExitFullscreen).call(d); } catch (e) { /* full screen isn't offered here; the larger view still works */ }
+}
 
 // ---------- Running it ----------
 function biz() { return S.name || trade().name; }
 function brand() { document.documentElement.style.setProperty('--accent', S.color); put('bizname', esc(biz())); put('logo', esc(biz().replace(/[^\p{L}\p{N} ]/gu, '').split(' ').filter(Boolean).slice(0, 2).map(function (w) { return w[0]; }).join('').toUpperCase() || '?')); }
-function go(v) { S.view = v; var m = $('view'); m._h = null; put(m, SHELL[v]()); put('nav', Object.keys(VIEWS).map(function (k) { return '<button type="button" data-do="go" data-a="' + k + '" data-k="n' + k + '"' + (k === v ? ' aria-current="page"' : '') + '>' + VIEWS[k] + '</button>'; }).join('')); if ($('price')) { $('price').value = S.price; $('days').value = S.days; } if ($('techpick')) $('techpick').value = S.tech; draw(); }
-function draw() { $('time').value = S.T; put('now', clock(S.T)); $('time').setAttribute('aria-valuetext', clock(S.T)); FILL[S.view](); }
+function go(v) { if (S.demo && v !== 'start') { pause(); fresh(); } unspot(); S.view = v; var m = $('view'); m._h = null; put(m, SHELL[v]()); put('nav', Object.keys(VIEWS).map(function (k) { return '<button type="button" data-do="go" data-a="' + k + '" data-k="n' + k + '"' + (k === v ? ' aria-current="page"' : '') + '>' + VIEWS[k] + '</button>'; }).join('')); if ($('price')) { $('price').value = S.price; $('days').value = S.days; } if ($('techpick')) $('techpick').value = S.tech; draw(); }
+function draw() { $('time').value = S.T; put('now', clock(S.T)); $('time').setAttribute('aria-valuetext', clock(S.T)); FILL[S.view](); count(); }
 function pause() { clearInterval(playing); playing = null; put('play', 'Play the day'); }
-function setTime(t) { var was = S.T; S.T = Math.max(DAY0, Math.min(DAY1, t)); draw(); if (was < CALL && S.T >= CALL && !S.jobs[14].tech && playing) { pause(); say('<b>Urgent call from Hillside Dental.</b> The clock is paused so you can decide who to send.'); } if (S.T >= DAY1) pause(); }
+function setTime(t) { var was = S.T; S.T = Math.max(DAY0, Math.min(DAY1, t)); draw(); if (was < CALL && S.T >= CALL && !S.jobs[14].tech && playing && !S.demo) { pause(); say('<b>Urgent call from Hillside Dental.</b> The clock is paused so you can decide who to send.'); } if (S.demo && S.T >= CALL + 14 && !S.jobs[14].tech) { give(S.jobs[14], bestFor(S.jobs[14])); draw(); } if (S.T >= DAY1) pause(); }
 function play() { if (playing) return pause(); if (S.T >= DAY1) S.T = DAY0; put('play', 'Pause'); playing = setInterval(function () { if (!held) setTime(S.T + 2); }, 400); }
 function give(j, p) { save(); apply(p); j.gaveAt = S.T; }
 var job = function (a) { return S.jobs[+a]; };
 var DO = {
-  go: function (a) { closeAll(); go(a); window.scrollTo(0, 0); }, play: play, reset: function () { pause(); fresh(); talk = []; go('today'); say('Back to 10:05 AM.'); },
-  tour: function () { tour(0); }, step: function (a) { closeAll(); tour(+a); window.scrollTo(0, 0); }, endtour: function () { tour(-1); }, yours: yoursDlg, ask: chat, closechat: function () { $('chat').close(); }, close: shut,
+  go: function (a) { closeAll(); go(a); window.scrollTo(0, 0); }, play: play, reset: function () { tour(-1); pause(); fresh(); talk = []; go(S.view === 'start' ? 'today' : S.view); say('Back to 10:05 AM.'); },
+  story: function (a) { closeAll(); story = a; tour(0); }, step: function (a) { closeAll(); tour(+a); }, endtour: function () { tour(-1); },
+  device: function (a) { show(a); }, present: function () { var on = !document.documentElement.classList.contains('present'); if (!on) return tour(-1); present(true); if (tourAt < 0) { story = 'all'; tour(0); } else aim(); },
+  costs: function () { tour(-1); closeAll(); go('start'); $('costs').scrollIntoView(); var f = document.querySelector('[data-cost]'); f.focus({ preventScroll: true }); },
+  mine: function () { closeAll(); mineDlg(); }, pick: function (a) { MINE[a] = !MINE[a]; count(); },
+  slot: function (a) { S.bk.slot = +a; draw(); }, again: function () { S.bk = { type: 0, area: 0, slot: null, name: '', id: null }; draw(); },
+  bookit: function () { var b = S.bk, a = AREAS[b.area], o = openings(a[1], a[2], TYPEMIN[b.type]).filter(function (x) { return x.t === b.slot; })[0]; if (!o) { b.slot = null; return draw(); } pause(); save(); b.id = S.jobs.length; S.jobs.push({ id: b.id, tech: o.who, cust: b.name.trim() || 'New customer', addr: a[0], type: b.type, start: o.t, dur: TYPEMIN[b.type], price: TYPEPRICE[b.type], x: a[1], y: a[2], checks: [false, false, false], bookedAt: S.T }); draw(); say('<b>New booking for ' + o.who + ' at ' + clock(o.t) + '.</b> No one else had to move.'); }, yours: yoursDlg, ask: chat, closechat: function () { $('chat').close(); }, close: shut,
   job: function (a) { closeAll(); jobDlg(job(a)); }, fit: function (a) { closeAll(); fitDlg(job(a)); },
   give: function (a) { a = a.split(','); var j = job(a[0]), p = fit(j, a[1]); give(j, p); shut(); draw(); say('<b>' + a[1] + ' is going to ' + esc(j.cust) + '.</b> Arrival: ' + clock(p.start) + '. ' + (p.moves.length ? plural(p.moves.length, 'later job') + ' moved.' : 'No other jobs moved.')); },
   retime: function (t) { save(); var free = S.T, at = null; legs(t).forEach(function (o) { if (status(o.j) === 'booked') { var s = up5(free + trip(at || o.from, o.j)); if (s > o.j.start) o.j.start = s; } free = Math.max(free, ends(o.j)); at = o.j; }); draw(); say(t + '’s times now leave room for every drive.'); },
   move: function (a) { var j = job(a); save(); j.tech = $('mwho').value; j.start = +$('mat').value; shut(); draw(); say(esc(j.cust) + ' is now with ' + j.tech + ' at ' + clock(j.start) + '.'); },
-  undo: function () { if (!undo.length) return say('There’s nothing to undo.'); S.jobs = undo.pop(); draw(); say('Undone.'); },
+  undo: function () { if (!undo.length) return say('There’s nothing to undo.'); S.jobs = undo.pop(); if (S.bk.id !== null && !S.jobs[S.bk.id]) S.bk.id = null; draw(); say('Undone.'); },
   early: earlyDlg, cover: function (t) { var c = coverFor(t); save(); S.jobs = c.jobs; S.log.push([S.T, t + '’s later jobs were shared out']); closeAll(); go('plan'); say('<b>' + plural(c.plan.length, 'job') + ' covered.</b> Undo is at the top of the schedule.'); },
   bill: function () { closeAll(); billDlg(); }, okbill: function () { unbilled().forEach(function (j) { j.billedAt = S.T; }); shut(); draw(); say('Bills approved. In this sample, nothing was sent.'); },
   remind: function (a) { closeAll(); remindDlg(+a); }, okremind: function (a) { S.reminded[a] = S.T; S.log.push([S.T, 'Reminder approved for ' + BILLS[a][0]]); shut(); draw(); say('Reminder approved. In this sample, nothing was sent.'); },
@@ -390,12 +520,19 @@ function tipAt(t, x, y) { var p = $('tip'); p.textContent = t; p.hidden = false;
 function tip(el, x, y) { var t = el.closest && el.closest('[data-tip]'); if (t && !drag) tipAt(t.dataset.tip, x, y); else if (!drag) $('tip').hidden = true; }
 document.addEventListener('input', function (e) {
   var t = e.target; if (t.id === 'time') { pause(); setTime(+t.value); } else if (t.id === 'price' || t.id === 'days') { S[t.id] = +t.value; drawCash(); }
+  else if (t.dataset.cost) { COSTS[t.dataset.cost] = t.value; drawCosts(); } else if (t.id === 'bkname') { pause(); S.bk.name = t.value; } else if (t.id === 'note') { NOTE = t.value; $('mail').href = request(); } else if (t.id === 'share') { SHARE = t.checked; $('mail').href = request(); } else if (t.dataset.mine) { MINE[t.dataset.mine] = t.checked; count(); $('mail').href = request(); }
   else if (t.id === 'yname') { S.name = t.value.trim(); brand(); } else if (t.dataset.chk) { job(t.dataset.job).checks[+t.dataset.chk] = t.checked; draw(); }
 });
-document.addEventListener('change', function (e) { var t = e.target; if (t.id === 'techpick') { S.tech = t.value; draw(); } else if (t.id === 'ytrade') { S.trade = t.value; brand(); go(S.view); } });
+document.addEventListener('change', function (e) { var t = e.target; if (t.dataset.bk) { S.bk[t.dataset.bk] = +t.value; S.bk.slot = null; draw(); } else if (t.id === 'techpick') { S.tech = t.value; draw(); } else if (t.id === 'ytrade') { S.trade = t.value; brand(); go(S.view); } });
+document.addEventListener('keydown', function (e) { if (tourAt < 0 || document.querySelector('dialog[open]') || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return; var n = STORIES[story].length; if (e.key === 'ArrowRight' && tourAt < n - 1) { e.preventDefault(); tour(tourAt + 1); } else if (e.key === 'ArrowLeft' && tourAt > 0) { e.preventDefault(); tour(tourAt - 1); } else if (e.key === 'Escape') tour(-1); });
+['fullscreenchange', 'webkitfullscreenchange'].forEach(function (n) { document.addEventListener(n, function () { if (!(document.fullscreenElement || document.webkitFullscreenElement) && document.documentElement.classList.contains('present')) { document.documentElement.classList.remove('present'); put('present', 'Present'); } draw(); aim(); }); });
+window.addEventListener('resize', function () { if (tourAt >= 0) aim(); });
 document.addEventListener('submit', function (e) { e.preventDefault(); var q = $('askq').value.trim(); if (q) ask(q); });
 $('dlg').addEventListener('close', function () { $('dlg')._h = null; draw(); });
 $('chat').addEventListener('close', function () { $('chat')._h = null; });
 var rs; window.addEventListener('resize', function () { clearTimeout(rs); rs = setTimeout(draw, 150); });
-fresh(); brand(); go('today');
+var outer = null; try { outer = window.parent !== window && window.parent.handoff ? window.parent : null; } catch (e) { /* framed by another site */ }
+fresh(); S.demo = true; S.T = 470; brand(); marks();
+if (outer) { document.documentElement.classList.add('framed'); takeover(outer.handoff()); if (S.demo && !matchMedia('(prefers-reduced-motion: reduce)').matches) play(); }
+else { go('start'); if (!matchMedia('(prefers-reduced-motion: reduce)').matches) play(); }
 })();

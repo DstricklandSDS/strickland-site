@@ -11,7 +11,9 @@ another host.
 - `custom-solutions.html`: software built for one business. Requests arrive by email
 - `sample-dashboard.html`, `.css`, `.js`: the live sample for Custom Solutions. It
   has its own header, footer and styles. The business is made up and the page has to
-  say so; nothing is saved or sent. The assistant uses set rules, not AI, and says so
+  say so; nothing is saved or sent. The assistant uses set rules, not AI, and says so.
+  **My version** opens an email with the visitor's choices filled in, and the cost
+  estimate uses only the numbers they type
 - `site.js`: plays the clip at the top of the home page, with a pause button
 - `privacy.html`: privacy for this website and for email
 - `404.html`: shown for any address that doesn't exist; its links start with `/`
@@ -27,6 +29,16 @@ The header and footer are repeated in every page except the live sample, so chan
 python3 tools/check_site.py
 python3 -m http.server 8795 --bind 127.0.0.1
 ```
+
+## iPhone and iPad demos
+
+Every demo of TallyBin, CommandCenter and Custom Solutions shows both an iPhone
+and an iPad version, with the same switch above it. A new demo needs both
+pictures of the same screen and data: wrap them in `<div class="demo">` like the
+others and load `site.js`. Phones start on iPhone, everything else on iPad.
+iPhone pictures are 660 by 1434 and TallyBin iPad pictures 1376 by 1032, with the
+clock at 9:41. The live sample has its own switch, which shows the working sample
+at either size and keeps what the visitor was doing.
 
 ## Wording rules
 

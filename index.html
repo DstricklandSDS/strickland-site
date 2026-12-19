@@ -50,9 +50,13 @@
         <a class="btn btn-line" href="#contact">Get in touch</a>
       </div>
     </div>
-    <div class="clip">
-      <video muted loop playsinline preload="metadata" poster="assets/media/adjust-stock.webp" width="660" height="1434" aria-label="TallyBin on an iPhone: three copper elbows are taken out of stock as used, and the item is flagged as low.">
+    <div class="clip demo">
+      <div class="views" role="group" aria-label="Show the demo on" hidden><button type="button" data-view="iphone">iPhone</button><button type="button" data-view="ipad">iPad</button></div>
+      <video class="on-iphone" muted loop playsinline preload="metadata" poster="assets/media/adjust-stock.jpg" width="660" height="1434" aria-label="TallyBin on an iPhone: three copper elbows are taken out of stock as used, and the item is flagged as low.">
         <source src="assets/media/adjust-stock.mp4" type="video/mp4">
+      </video>
+      <video class="on-ipad" muted loop playsinline preload="none" poster="assets/media/adjust-stock-ipad.jpg" width="1376" height="1032" aria-label="TallyBin on an iPad: three copper elbows are taken out of stock as used, and the item is flagged as low.">
+        <source src="assets/media/adjust-stock-ipad.mp4" type="video/mp4">
       </video>
       <button type="button" hidden>Pause clip</button>
     </div>
@@ -75,7 +79,11 @@
         <p class="soon">Coming soon to the App Store.</p>
         <p class="links"><a class="btn btn-white" href="https://dstricklandsds.github.io/tallybin-site/">Visit the TallyBin site</a> <a href="https://dstricklandsds.github.io/tallybin-site/beta.html">Ask to help test it</a></p>
       </div>
-      <img class="phone" src="assets/media/low-stock-list.webp" alt="TallyBin on an iPhone, showing the eight items that are running low and how many of each are left." width="660" height="1434" loading="lazy">
+      <div class="demo peek">
+        <div class="views" role="group" aria-label="Show the demo on" hidden><button type="button" data-view="iphone">iPhone</button><button type="button" data-view="ipad">iPad</button></div>
+        <img class="on-iphone" src="assets/media/low-stock-list.jpg" width="660" height="1434" loading="lazy" alt="TallyBin on an iPhone, showing the eight items that are running low and how many of each are left.">
+        <img class="on-ipad" src="assets/media/low-stock-list-ipad.jpg" width="1376" height="1032" loading="lazy" alt="TallyBin on an iPad, showing the eight items that are running low and how many of each are left.">
+      </div>
     </div>
   </div>
 </section>
@@ -114,7 +122,11 @@
         <p class="soon">In development.</p>
         <p class="links"><a class="btn btn-white" href="command-center.html">See what we’re building</a> <a href="command-center.html#test">Ask to help test it</a></p>
       </div>
-      <img class="screen" src="assets/command-center/home.jpg" alt="The CommandCenter home screen, with one urgent item at the top and requests from the crew below. The business shown is made up." width="1800" height="1251" loading="lazy">
+      <div class="demo peek">
+        <div class="views" role="group" aria-label="Show the demo on" hidden><button type="button" data-view="iphone">iPhone</button><button type="button" data-view="ipad">iPad</button></div>
+        <img class="on-iphone" src="assets/command-center/home-iphone.jpg" width="660" height="1434" loading="lazy" alt="The CommandCenter home screen on an iPhone, with key numbers and one urgent item. The business shown is made up.">
+        <img class="on-ipad" src="assets/command-center/home.jpg" width="1800" height="1251" loading="lazy" alt="The CommandCenter home screen, with one urgent item at the top and requests from the crew below. The business shown is made up.">
+      </div>
     </div>
   </div>
 </section>

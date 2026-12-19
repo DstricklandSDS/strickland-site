@@ -27,14 +27,15 @@
 </head>
 <body>
 <a class="skip" href="#view">Skip to content</a>
-<div class="strip"><p><b>Sample.</b> The business, people and numbers are made up. Nothing you do is saved or sent.</p><p><a href="custom-solutions.html">Back to Custom Solutions</a> <a href="custom-solutions.html#request">Ask for your own</a></p></div>
+<div class="strip"><p><b>Sample.</b> The business, people and numbers are made up. Nothing you do is saved or sent.</p><div class="views" id="views" role="group" aria-label="Show the sample on"><button type="button" data-do="device" data-a="iphone">iPhone</button><button type="button" data-do="device" data-a="ipad">iPad</button><button type="button" data-do="device" data-a="">Full window</button></div><p><a href="custom-solutions.html">Back to Custom Solutions</a> <a href="custom-solutions.html#request">Ask for your own</a></p></div>
 <header class="top">
   <div class="biz"><span class="logo" id="logo" aria-hidden="true"></span><b id="bizname"></b></div>
   <nav id="nav" aria-label="Sample screens"></nav>
   <div class="tools">
-    <button type="button" class="b" data-do="tour">Show me around</button>
+    <button type="button" class="b" data-do="present" id="present">Present</button>
     <button type="button" class="b" data-do="yours">Make it yours</button>
-    <button type="button" class="b pri" data-do="ask">Ask the assistant</button>
+    <button type="button" class="b" data-do="ask">Assistant</button>
+    <button type="button" class="b pri" data-do="mine" id="mine">My version</button>
   </div>
 </header>
 <main id="view" tabindex="-1"></main>
@@ -45,8 +46,9 @@
   <input type="range" id="time" min="420" max="1080" step="5" aria-label="Time of day">
   <button type="button" class="b" data-do="reset">Start over</button>
 </div>
+<div id="bench" hidden></div>
 <div id="toast" role="status"></div>
-<div id="tour" role="region" aria-label="Guided tour" hidden></div>
+<div id="tour" role="region" aria-label="Story" hidden></div>
 <div id="tip" aria-hidden="true" hidden></div>
 <dialog id="dlg" aria-labelledby="dlg-t"></dialog>
 <dialog id="chat" class="side" aria-labelledby="chat-t"></dialog>
