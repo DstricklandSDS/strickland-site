@@ -26,6 +26,17 @@ var TRADES = {
     parts: ['Shrub, 3 gallon', 'Topsoil, bag', 'Sprinkler head', 'Stepping stone', 'Landscape block', 'Paver pallet', 'Plant feed', 'Saw chain'],
     checks: ['Mark the work area', 'Finish the work', 'Clear debris and water in'], extra: 'spring cleanup' }
 };
+TRADES.plumbing.mark = 'drop'; TRADES.electrical.mark = 'bolt'; TRADES.landscaping.mark = 'leaf';
+// Simple drawn logos, white on the business color. 'own' is a picture the visitor picks; it stays in the page.
+var MARKS = {
+  drop: ['Water drop', '<path d="M20 6C14 14 10 19.5 10 24.5a10 10 0 0 0 20 0C30 19.5 26 14 20 6Z" fill="#fff"/><path d="M15 25a5 5 0 0 0 5 5" stroke="var(--lg)" stroke-width="2.4" fill="none" stroke-linecap="round"/>'],
+  bolt: ['Lightning bolt', '<path d="M22.5 5 11 22.5h7.5L16.5 35 29 16.5h-7.6Z" fill="#fff" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/>'],
+  leaf: ['Leaf', '<path d="M31 8C17 8 9 15 9 25c0 2.5.6 4.6 1.6 6.3C14 22 20 17 25 15c-5 3.5-9.6 9-12.2 17.4C14.6 33.4 16.6 34 19 34c9 0 13-9 12-26Z" fill="#fff"/>'],
+  house: ['House', '<path d="M8 19.5 20 9l12 10.5" stroke="#fff" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 18v13.5h6.5V25h3v6.5H28V18" fill="#fff"/>'],
+  wrench: ['Wrench', '<path d="M27.8 8.2a7 7 0 0 0-8.9 8.9L9 27a2.9 2.9 0 0 0 4 4l9.9-9.9a7 7 0 0 0 8.9-8.9l-4 4-3.2-.8-.8-3.2Z" fill="#fff"/>'],
+  sun: ['Sun', '<circle cx="20" cy="20" r="6.5" fill="#fff"/><path d="M20 6v4M20 30v4M6 20h4M30 20h4M10.1 10.1l2.8 2.8M27.1 27.1l2.8 2.8M10.1 29.9l2.8-2.8M27.1 12.9l2.8-2.8" stroke="#fff" stroke-width="3" stroke-linecap="round"/>'],
+  initials: ['Initials', '']
+};
 var COLORS = [['#2563EB', 'Blue'], ['#0F6B50', 'Green'], ['#B42318', 'Red'], ['#A14A00', 'Orange'], ['#334155', 'Slate'], ['#0E6E83', 'Teal']];
 var TECHS = ['Ana', 'Marcus', 'Jo', 'Devin'];
 var SHOP = { x: 50, y: 34 }, GOAL = 8000, CALL = 620, DAY0 = 420, DAY1 = 1080, EXTRA = 120;
@@ -48,12 +59,12 @@ var PERHOUR = [142, 168, 131, 88, 154, 236, 187, 149];
 
 var TYPEPRICE = [340, 560, 430, 150, 650, 1850, 275, 390], TYPEMIN = [60, 75, 60, 45, 90, 150, 60, 75];
 var AREAS = [['Lakeside', 10, 14], ['North End', 50, 14], ['Eastside', 90, 34]];
-var FEATURES = { map: 'Live map of the team', schedule: 'Schedule that checks drive time', booking: 'Online booking', worker: 'Phone screen for workers', customer: 'Phone updates for customers', billing: 'Bills and reminders', cash: 'Cash forecast', parts: 'Parts and reordering', assistant: 'Assistant that answers questions' };
+var FEATURES = { map: 'Live map of the team', schedule: 'Schedule that checks drive time', booking: 'Online booking', worker: 'Phone screen for workers', customer: 'Phone updates for customers', billing: 'Bills and reminders', cash: 'Cash forecast', parts: 'Parts and reordering', quotes: 'Quotes customers accept on their phone', report: 'End-of-day report', assistant: 'Assistant that answers questions' };
 var MINE = {}, NOTE = '', COSTS = { bills: '', price: '', mix: '', hours: '', rate: '' }, SHARE = false;
 var S, undo = [], playing = null, held = false, tourAt = -1, chartDraw = null;
 function fresh() {
-  var keep = S || { trade: 'plumbing', name: '', color: COLORS[0][0] };
-  S = { T: 605, view: 'today', trade: keep.trade, name: keep.name, color: keep.color, tech: 'Ana', price: 0, days: 30, reminded: {}, ordered: 0, log: [], bk: { type: 0, area: 0, slot: null, name: '', id: null },
+  var keep = S || { trade: 'plumbing', name: '', color: COLORS[0][0], mark: '', q: null };
+  S = { T: 605, view: 'today', trade: keep.trade, name: keep.name, color: keep.color, mark: keep.mark, q: keep.q || sampleQuote(), tech: 'Ana', price: 0, days: 30, reminded: {}, ordered: 0, log: [], bk: { type: 0, area: 0, slot: null, name: '', id: null },
     jobs: START.map(function (a, i) { return { id: i, tech: a[0], cust: a[1], addr: a[2], type: a[3], start: a[4], dur: a[5], price: a[6], x: a[7], y: a[8], checks: [false, false, false] }; }) };
   undo = [];
 }
@@ -176,7 +187,7 @@ function put(el, html) { // only touch the page when something changed, and keep
   if (k) { var n = el.querySelector('[data-k="' + k + '"]'); if (n) n.focus({ preventScroll: true }); }
 }
 function btn(text, act, arg, cls) { return '<button type="button" class="b ' + (cls || '') + '" data-do="' + act + '"' + (arg !== undefined ? ' data-a="' + esc(arg) + '"' : '') + ' data-k="' + esc(act + (arg === undefined ? '' : arg)) + '">' + text + '</button>'; }
-function say(t) { put('toast', '<div>' + t + '</div>'); clearTimeout(say.t); say.t = setTimeout(function () { put('toast', ''); }, 5000); }
+function say(t) { put('toast', '<div>' + t + '</div>'); clearTimeout(say.t); say.t = setTimeout(function () { put('toast', ''); }, t.indexOf('<button') < 0 ? 5000 : 10000); }
 var X = function (n) { return n * 10; }, Y = function (n) { return n * 9.4 - 10; };
 function land() {
   var h = '<rect width="1000" height="600" fill="var(--land)"/><path d="M0 250C90 235 120 265 160 250S60 60 130 0H0Z" fill="var(--water)"/><rect x="528" y="158" width="84" height="116" rx="12" fill="var(--park)"/><rect x="812" y="342" width="62" height="102" rx="12" fill="var(--park)"/>';
@@ -218,7 +229,7 @@ function parts() {
 function short() { return parts().filter(function (p) { return p.after < 1; }); }
 
 // ---------- Screens ----------
-var VIEWS = { start: 'Start', today: 'Today', plan: 'Schedule', book: 'Booking', money: 'Money', parts: 'Parts', linked: 'Phones' };
+var VIEWS = { start: 'Start', today: 'Today', plan: 'Schedule', book: 'Booking', quote: 'Quotes', money: 'Money', parts: 'Parts', linked: 'Phones', eod: 'End of day' };
 var pick = function (f) { return '<span data-pick="' + f + '"></span>'; };
 var BOARD = '<section class="card sched" tabindex="0" aria-label="Today’s schedule"><div class="board" id="board"><div class="hours">' + [7, 8, 9, 10, 11, 12, 1, 2, 3, 4, 5].map(function (h) { return '<span>' + h + '</span>'; }).join('') + '</div><div id="lanes"></div><div class="nowline" id="nowline"></div></div></section><section class="card"><h2>Schedule check</h2><ul class="list" id="check"></ul></section>';
 function mapCard() { return '<section class="card mapcard" id="map" aria-label="Live map"><svg viewBox="0 0 1000 600" role="img" aria-label="Map of today’s jobs and vans. The same details are in the team list and schedule.">' + land() + '<g id="routes"></g><g id="pins"></g><g id="vans">' + TECHS.map(function (t) { return '<g class="van" data-van="' + t + '" data-do="job" data-cur="' + t + '">' + vanArt(t) + '</g>'; }).join('') + '</g></svg><p class="mapkey"><span><i></i>Booked</span><span><i class="k2"></i>Under way</span><span><i class="k3"></i>Finished</span><span><i class="k4"></i>Urgent</span></p></section>'; }
@@ -233,6 +244,8 @@ var SHELL = {
   plan: function () { return head('Schedule', 'Drag a job to another time or person. Drive time is checked for you.', '<div class="row">' + pick('schedule') + btn('Undo', 'undo') + btn('Someone has to leave early', 'early') + '</div>') + BOARD; },
   money: function () { return head('Money', 'Where the business stands, and what happens if you change something.', '<div class="row">' + pick('billing') + btn('Download today’s jobs', 'csv') + '</div>') + '<dl class="tiles" id="tiles"></dl><section class="card fore"><div class="head" style="margin-bottom:.75rem"><h2>Cash for the next 10 weeks</h2>' + pick('cash') + '</div><div class="row" style="gap:1rem 2rem"><label class="sl"><span>Raise prices by <b id="pv"></b></span><input type="range" id="price" min="0" max="15" step="1"></label><label class="sl"><span>Customers pay within <b id="dv"></b></span><input type="range" id="days" min="10" max="45" step="1"></label></div><div id="cash"></div></section><div class="two even"><section class="card"><h2>Sales by week</h2><div id="weeks"></div></section><section class="card"><h2>What each hour of work brings in</h2><ul class="hb" id="hourly"></ul></section></div><section class="card"><h2>Unpaid bills</h2><div class="scroll" tabindex="0" role="region" aria-label="Unpaid bills"><table id="bills"></table></div></section>'; },
   parts: function () { return head('Parts', 'Stock goes down as jobs finish, and tomorrow’s jobs are already counted.', '<div class="row">' + pick('parts') + btn('Draft the order', 'order', undefined, 'pri') + '</div>') + '<section class="card"><div class="scroll" tabindex="0" role="region" aria-label="Parts"><table id="partst"></table></div></section>'; },
+  quote: function () { return head('Quotes', 'Add lines and the totals keep up. Send it, and the customer can add options and accept.', '<div class="row">' + pick('quotes') + btn('Start a blank quote', 'qnew') + '</div>') + '<div class="qwrap"><section class="card"><h2>Quote ' + qno() + '</h2><div id="qed"></div><div class="margin" id="qmargin" aria-live="polite"></div></section><section class="qside"><div class="seg" role="group" aria-label="Show the quote as">' + btn('Paper', 'qshow', 'paper') + btn('Customer’s phone', 'qshow', 'phone') + '</div><div id="qdoc"></div><div class="row">' + btn('Send to customer', 'qsend', undefined, 'pri').replace('<button', '<button id="qsend"') + btn('Print or save as PDF', 'print', 'quote') + btn('Copy the text', 'qcopy') + '<a class="b" id="qmail" href="mailto:">Email it</a></div><p class="m small">Email opens your own email app with the quote filled in. In this sample, Send to customer sends nothing.</p></section></div>'; },
+  eod: function () { return head('End of day', 'Worked out from the live day. It keeps up as the clock moves.', '<div class="row">' + pick('report') + '<span id="eodskip"></span>' + btn('Print or save as PDF', 'print', 'eod') + '<a class="b" id="eodmail" href="mailto:">Email it to me</a></div>') + '<article class="card doc report" id="eod" aria-label="End-of-day report"></article>'; },
   linked: function () { return head('One business, three screens', 'Use the two phones and watch the owner’s screen change.', '<label class="row"><b>Follow</b> <select class="s" id="techpick">' + TECHS.map(function (t) { return '<option>' + t + '</option>'; }).join('') + '</select></label>') + '<div class="linked"><section><div class="who"><h2>What the ' + trade().worker + ' sees</h2>' + pick('worker') + '</div><div class="phone" id="tphone"></div></section><section><div class="who"><h2>What the customer sees</h2>' + pick('customer') + '</div><div class="phone" id="cphone"></div></section><section class="two" style="grid-template-columns:1fr"><div class="who" style="margin:0"><h2>What you see</h2></div><dl class="tiles" id="tiles"></dl><div class="card"><h2>What’s happened</h2><ul class="feed" id="feed" tabindex="0" aria-label="What’s happened"></ul></div></section></div>'; }
 };
 function costSum() {
@@ -246,9 +259,9 @@ function drawCosts() {
 }
 function bookPhone() {
   var b = S.bk, T = trade(), a = AREAS[b.area], j = b.id !== null && S.jobs[b.id];
-  if (j && j.bookedAt !== undefined) return '<header><b>You’re booked</b>' + esc(biz()) + '</header><div class="in"><div><h3>' + work(j) + '</h3><p>Today at ' + clock(j.start) + '<br>' + j.tech + ' will be there.</p></div><p class="m">You’ll get a live map when ' + j.tech + ' is on the way.</p>' + btn('Book another', 'again', undefined, 'pri') + '</div>';
+  if (j && j.bookedAt !== undefined) return '<header>' + logo('sm') + '<div><b>You’re booked</b>' + esc(biz()) + '</div></header><div class="in"><div><h3>' + work(j) + '</h3><p>Today at ' + clock(j.start) + '<br>' + j.tech + ' will be there.</p></div><p class="m">You’ll get a live map when ' + j.tech + ' is on the way.</p>' + btn('Book another', 'again', undefined, 'pri') + '</div>';
   var o = openings(a[1], a[2], TYPEMIN[b.type]); if (!o.some(function (x) { return x.t === b.slot; })) b.slot = null;
-  return '<header><b>Book a visit</b>' + esc(biz()) + '</header><div class="in"><label class="f">What do you need?<select data-bk="type" data-k="bktype">' + T.types.map(function (t, i) { return '<option value="' + i + '"' + (i === b.type ? ' selected' : '') + '>' + t[0] + '</option>'; }).join('') + '</select></label><label class="f">Where are you?<select data-bk="area" data-k="bkarea">' + AREAS.map(function (x, i) { return '<option value="' + i + '"' + (i === b.area ? ' selected' : '') + '>' + x[0] + '</option>'; }).join('') + '</select></label><div class="f" role="group" aria-label="Open times today">Open times today<div class="slots">' + (o.map(function (x) { return '<button type="button" data-do="slot" data-a="' + x.t + '" data-k="sl' + x.t + '" aria-pressed="' + (x.t === b.slot) + '">' + clock(x.t) + '</button>'; }).join('') || '<p class="m" style="font-weight:400">Nothing left today for this job. Try a shorter one, or press Start over.</p>') + '</div></div><label class="f">Your name<input id="bkname" data-k="bkname" maxlength="24" autocomplete="off" placeholder="Made-up is fine"></label><p class="m">From ' + money(TYPEPRICE[b.type]) + ', about ' + TYPEMIN[b.type] + ' minutes</p>' + btn(b.slot ? 'Book ' + clock(b.slot) : 'Pick a time', 'bookit', undefined, 'pri').replace('<button', b.slot ? '<button' : '<button disabled') + '</div>';
+  return '<header>' + logo('sm') + '<div><b>Book a visit</b>' + esc(biz()) + '</div></header><div class="in"><label class="f">What do you need?<select data-bk="type" data-k="bktype">' + T.types.map(function (t, i) { return '<option value="' + i + '"' + (i === b.type ? ' selected' : '') + '>' + t[0] + '</option>'; }).join('') + '</select></label><label class="f">Where are you?<select data-bk="area" data-k="bkarea">' + AREAS.map(function (x, i) { return '<option value="' + i + '"' + (i === b.area ? ' selected' : '') + '>' + x[0] + '</option>'; }).join('') + '</select></label><div class="f" role="group" aria-label="Open times today">Open times today<div class="slots">' + (o.map(function (x) { return '<button type="button" data-do="slot" data-a="' + x.t + '" data-k="sl' + x.t + '" aria-pressed="' + (x.t === b.slot) + '">' + clock(x.t) + '</button>'; }).join('') || '<p class="m" style="font-weight:400">Nothing left today for this job. Try a shorter one, or press Start over.</p>') + '</div></div><label class="f">Your name<input id="bkname" data-k="bkname" maxlength="24" autocomplete="off" placeholder="Made-up is fine"></label><p class="m">From ' + money(TYPEPRICE[b.type]) + ', about ' + TYPEMIN[b.type] + ' minutes</p>' + btn(b.slot ? 'Book ' + clock(b.slot) : 'Pick a time', 'bookit', undefined, 'pri').replace('<button', b.slot ? '<button' : '<button disabled') + '</div>';
 }
 var FILL = {
   start: function () { drawMap(); drawCosts(); },
@@ -272,6 +285,8 @@ var FILL = {
     put('bills', '<thead><tr><th scope="col">Customer</th><th scope="col">Due</th><th scope="col" class="n">Amount</th><th scope="col"><span class="vh">Action</span></th></tr></thead><tbody>' + BILLS.map(function (b, i) { return '<tr><th scope="row">' + esc(b[0]) + '</th><td' + (b[2] > 0 ? ' class="late"' : '') + '>' + (b[2] > 0 ? b[2] + ' days late' : 'In ' + -b[2] + ' days') + '</td><td class="n">' + money(b[1]) + '</td><td class="n">' + (b[2] <= 0 ? '' : hit(S.reminded[i]) ? 'Reminder approved' : btn('Draft a reminder', 'remind', i)) + '</td></tr>'; }).join('') + '</tbody>');
   },
   parts: function () { put('partst', '<thead><tr><th scope="col">Part</th><th scope="col" class="n">In stock</th><th scope="col" class="n">Rest of today</th><th scope="col" class="n">Tomorrow</th><th scope="col" class="n">Left after</th><th scope="col">What to do</th></tr></thead><tbody>' + parts().map(function (p) { return '<tr><th scope="row">' + p.name + '</th><td class="n">' + p.left + '</td><td class="n">' + p.today + '</td><td class="n">' + p.tom + '</td><td class="n' + (p.after < 1 ? ' late' : '') + '">' + p.after + '</td><td>' + (p.after >= 1 ? '<span class="m">Enough</span>' : hit(S.ordered || undefined) ? 'Order approved' : '<span class="late">Order ' + p.order + '</span>') + '</td></tr>'; }).join('') + '</tbody>'); },
+  quote: function () { put('qed', quoteEd()); drawQuoteOut(); },
+  eod: function () { put('eod', reportHtml()); put('eodskip', S.T < DAY1 ? btn('Skip to closing time', 'closeday', undefined, 'pri') : ''); var m = $('eodmail'); if (m) m.href = 'mailto:?subject=' + encodeURIComponent('End of day: ' + biz()) + '&body=' + encodeURIComponent(reportText()); },
   linked: function () { put('tiles', tiles()); put('feed', feedHtml()); var j = current(S.tech); put('tphone', techPhone(j)); put('cphone', custPhone(j));
     var v = document.querySelector('#cphone .van'); if (v) v.style.cssText = van(S.tech); sig(); }
 };
@@ -299,7 +314,7 @@ function drawWeeks() { var v = WEEKS.concat([EARLIER + earned()]), hi = 40000; p
 // Phones
 function techPhone(j) {
   var s = status(j), next = lane(S.tech).filter(function (k) { return k.start > j.start; })[0], ready = j.checks.every(Boolean) && j.signed;
-  return '<header><b>' + (s === 'working' ? 'You’re on a job' : s === 'driving' ? 'Drive to your next job' : s === 'booked' ? 'Coming up next' : 'All done for today') + '</b>' + S.tech + '</header><div class="in"><div><h3>' + esc(j.cust) + '</h3><p>' + work(j) + '</p><p class="m">' + esc(j.addr) + '<br>' + (s === 'working' ? 'Started ' + clock(j.start) : s === 'done' ? 'Finished ' + clock(ends(j)) : 'Arrive by ' + clock(j.start)) + '</p></div>' +
+  return '<header>' + logo('sm') + '<div><b>' + (s === 'working' ? 'You’re on a job' : s === 'driving' ? 'Drive to your next job' : s === 'booked' ? 'Coming up next' : 'All done for today') + '</b>' + S.tech + '</div></header><div class="in"><div><h3>' + esc(j.cust) + '</h3><p>' + work(j) + '</p><p class="m">' + esc(j.addr) + '<br>' + (s === 'working' ? 'Started ' + clock(j.start) : s === 'done' ? 'Finished ' + clock(ends(j)) : 'Arrive by ' + clock(j.start)) + '</p></div>' +
     (s === 'working' ? (hit(j.extraAt) ? '<p class="box"><b>The customer just added a ' + trade().extra + '.</b></p>' : '') + '<div>' + trade().checks.map(function (c, i) { return '<label class="chk"><input type="checkbox" data-chk="' + i + '" data-job="' + j.id + '" data-k="c' + i + '"' + (j.checks[i] ? ' checked' : '') + '>' + c + '</label>'; }).join('') + '</div><div><p class="m">Customer signature</p>' + (j.signed ? '<p><b>Signed</b></p>' : '<canvas class="sig" data-job="' + j.id + '" width="540" height="176" aria-label="Signature box"></canvas>' + btn('Sign with a sample signature', 'sign', j.id)) + '</div>' + btn(ready ? 'Finish job' : 'Check each step and sign to finish', 'finish', j.id, 'pri').replace('<button', ready ? '<button' : '<button disabled') :
     s === 'done' ? '<p>Your hours and parts were recorded for you.</p>' : btn(s === 'driving' ? 'I’ve arrived' : 'Skip to this job', 'arrive', j.id, 'pri')) +
     (next ? '<div class="box"><b>Next: ' + clock(next.start) + '</b><span>' + esc(next.cust) + '<br><span class="m">' + work(next) + '</span></span></div>' : '') + '</div>';
@@ -310,7 +325,7 @@ function custPhone(now) {
   var body = s === 'driving' ? '<div class="mini"><svg viewBox="0 0 1000 600" role="img" aria-label="Map showing ' + S.tech + ' on the way">' + land() + route(S.tech) + pins([j], true) + '<g class="van">' + vanArt(S.tech) + '</g></svg></div>' :
     s === 'working' ? (hit(j.extraAt) ? '<p class="box"><b>' + T.extra[0].toUpperCase() + T.extra.slice(1) + ' added</b><span>' + money(EXTRA) + ' will be on your bill.</span></p>' : j.noExtra ? '' : '<div class="box"><b>While ' + S.tech + ' is here</b><span>Add a ' + T.extra + ' for ' + money(EXTRA) + '?</span>' + btn('Add it', 'extra', j.id, 'pri') + btn('No, thanks', 'noextra', j.id) + '</div>') :
     s === 'done' ? '<div class="box"><b>Your total: ' + money(worth(j)) + '</b>' + (hit(j.paidAt) ? '<span>Paid. Thank you!</span>' : btn('Pay now (pretend)', 'pay', j.id, 'pri')) + '</div><div><p><b>How did ' + S.tech + ' do?</b></p><div class="stars">' + [1, 2, 3, 4, 5].map(function (k) { return '<button type="button" data-do="rate" data-a="' + j.id + ',' + k + '" data-k="s' + k + '" aria-label="' + plural(k, 'star') + '"' + (j.stars >= k ? ' class="on"' : '') + '>★</button>'; }).join('') + '</div></div>' : '<p>We’ll show you a live map when ' + S.tech + ' is on the way.</p>';
-  return '<header><b>' + (s === 'driving' ? S.tech + ' is ' + plural(Math.max(1, Math.ceil(j.start - S.T)), 'minute') + ' away' : s === 'working' ? S.tech + ' is working on it' : s === 'done' ? 'All finished' : S.tech + ' is due at ' + clock(j.start)) + '</b>' + esc(biz()) + '</header><div class="in"><ol class="steps4">' + ['Booked', 'On the way', 'Working', 'Finished'].map(function (l, i) { return '<li' + (i <= n ? ' class="on"' : '') + '>' + l + '</li>'; }).join('') + '</ol><div><h3>' + work(j) + '</h3><p class="m">For ' + esc(j.cust) + '<br>' + esc(j.addr) + '</p></div>' + body + '</div>';
+  return '<header>' + logo('sm') + '<div><b>' + (s === 'driving' ? S.tech + ' is ' + plural(Math.max(1, Math.ceil(j.start - S.T)), 'minute') + ' away' : s === 'working' ? S.tech + ' is working on it' : s === 'done' ? 'All finished' : S.tech + ' is due at ' + clock(j.start)) + '</b>' + esc(biz()) + '</div></header><div class="in"><ol class="steps4">' + ['Booked', 'On the way', 'Working', 'Finished'].map(function (l, i) { return '<li' + (i <= n ? ' class="on"' : '') + '>' + l + '</li>'; }).join('') + '</ol><div><h3>' + work(j) + '</h3><p class="m">For ' + esc(j.cust) + '<br>' + esc(j.addr) + '</p></div>' + body + '</div>';
 }
 function sig() {
   var c = document.querySelector('canvas.sig'); if (!c || c._on) return; c._on = true;
@@ -319,6 +334,115 @@ function sig() {
   c.onpointerdown = function (e) { on = true; last = at(e); c.setPointerCapture(e.pointerId); };
   c.onpointermove = function (e) { if (!on) return; var p = at(e); g.beginPath(); g.moveTo(last[0], last[1]); g.lineTo(p[0], p[1]); g.stroke(); len += Math.hypot(p[0] - last[0], p[1] - last[1]); last = p; };
   c.onpointerup = function () { on = false; if (len > 150) { S.jobs[+c.dataset.job].signed = true; draw(); } };
+}
+
+// ---------- Quotes ----------
+// A quote is a list of lines. Names come from the kind of work, so they follow a change of trade.
+var LABOR = 95, WAGE = 45;
+function sampleQuote() { return { no: 1042, cust: 'Lakeview Apartments, Unit 12', addr: '200 Lake Dr', area: 0, note: 'Includes hauling away the old unit. Most of the work is done in one visit.', disc: 0, tax: 6, show: 'paper', picks: {}, n: 4,
+  lines: [{ id: 0, t: 'w', i: 5, qty: 1, price: 1850 }, { id: 1, t: 'p', i: 1, qty: 2, price: 18 }, { id: 2, t: 'l', qty: 1.5, price: LABOR }, { id: 3, t: 'x', qty: 1, price: EXTRA, opt: true }] }; }
+var cap = function (s) { return s[0].toUpperCase() + s.slice(1); };
+function lineName(l) { return l.name || (l.t === 'w' ? trade().types[l.i][0] : l.t === 'p' ? trade().parts[l.i] : l.t === 'l' ? 'Labor, per hour' : l.t === 'x' ? cap(trade().extra) : ''); }
+function lineCost(l) { var c = l.t === 'w' ? add(trade().types[l.i][1], function (i) { return COST[i]; }) + TYPEMIN[l.i] / 60 * WAGE : l.t === 'p' ? COST[l.i] : l.t === 'l' ? WAGE : l.t === 'x' ? 35 : 0; return c * (+l.qty || 0); }
+var amt = function (l) { return (+l.qty || 0) * (+l.price || 0); };
+var chosen = function (l) { return !l.opt || S.q.picks[l.id]; };
+var qno = function () { return 'Q-' + S.q.no; };
+function qsum() {
+  var q = S.q, L = q.lines.filter(chosen), sub = add(L, amt), off = sub * Math.max(0, Math.min(100, +q.disc || 0)) / 100, tax = (sub - off) * Math.max(0, +q.tax || 0) / 100, total = sub - off + tax, cost = add(L, lineCost);
+  return { sub: sub, off: off, tax: tax, total: total, left: sub - off - cost, cost: cost, opts: q.lines.filter(function (l) { return l.opt; }) };
+}
+var cents = function (n) { return (n < 0 ? '−$' : '$') + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+var qin = function (k, label, v, extra) { return '<label class="f">' + label + '<input data-q="' + k + '" data-k="q' + k + '" value="' + esc(v) + '" autocomplete="off"' + (extra || '') + '></label>'; };
+function quoteEd() {
+  var q = S.q, T = trade(), done = hit(q.acceptedAt);
+  var rows = q.lines.map(function (l) { return '<div class="qr' + (l.opt ? ' isopt' : '') + '"><input class="qn" data-ql="name" data-id="' + l.id + '" data-k="qn' + l.id + '" value="' + esc(lineName(l)) + '" placeholder="Describe the work" aria-label="Item"' + (done ? ' disabled' : '') + '><input type="number" inputmode="decimal" min="0" step="0.5" data-ql="qty" data-id="' + l.id + '" data-k="qq' + l.id + '" value="' + esc(l.qty) + '" aria-label="Quantity for ' + esc(lineName(l) || 'this line') + '"' + (done ? ' disabled' : '') + '><span class="num">$<input type="number" inputmode="decimal" min="0" data-ql="price" data-id="' + l.id + '" data-k="qp' + l.id + '" value="' + esc(l.price) + '" aria-label="Price each for ' + esc(lineName(l) || 'this line') + '"' + (done ? ' disabled' : '') + '></span><b class="n" data-lt="' + l.id + '">' + cents(amt(l)) + '</b><label class="qo"><input type="checkbox" data-ql="opt" data-id="' + l.id + '" data-k="qo' + l.id + '"' + (l.opt ? ' checked' : '') + (done ? ' disabled' : '') + '>Optional</label>' + (done ? '<span></span>' : '<button type="button" class="x2" data-do="qdel" data-a="' + l.id + '" data-k="qd' + l.id + '" aria-label="Remove ' + esc(lineName(l) || 'this line') + '">×</button>') + '</div>'; }).join('');
+  return (done ? '<div class="banner ok"><div><b>Accepted at ' + clock(q.acceptedAt) + '</b><span>' + esc(q.cust || 'The customer') + ' said yes to ' + money(qsum().total) + '. The quote is locked.</span></div>' + btn('Book the work', 'qbook', undefined, 'pri') + '</div>' : hit(q.sentAt) ? '<div class="banner"><div><b>Sent at ' + clock(q.sentAt) + '</b><span>Waiting for ' + esc(q.cust || 'the customer') + '. Switch to their phone to accept it.</span></div></div>' : '') +
+    '<div class="qcust">' + qin('cust', 'Customer', q.cust, ' maxlength="40" placeholder="Name or business"' + (done ? ' disabled' : '')) + qin('addr', 'Address', q.addr, ' maxlength="40" placeholder="Street address"' + (done ? ' disabled' : '')) + '</div>' +
+    '<div class="ql" role="group" aria-label="Lines on the quote">' + (rows ? '<div class="qr qh" aria-hidden="true"><span>Item</span><span>Qty</span><span>Price each</span><span class="n">Amount</span><span></span><span></span></div>' + rows : '<div class="empty"><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="9" y="5" width="22" height="30" rx="3"/><path d="M14 13h12M14 19h12M14 25h7"/></svg><b>No lines yet</b><span>Add a job, a part, an hour of labor, or a line of your own.</span></div>') + '</div>' +
+    (done ? '' : '<div class="qadd"><select class="s" data-qadd="w" data-k="qaw" aria-label="Add a job"><option value="">+ Add a job</option>' + T.types.map(function (t, i) { return '<option value="' + i + '">' + t[0] + ' (' + money(TYPEPRICE[i]) + ')</option>'; }).join('') + '</select><select class="s" data-qadd="p" data-k="qap" aria-label="Add a part"><option value="">+ Add a part</option>' + T.parts.map(function (p, i) { return '<option value="' + i + '">' + p + '</option>'; }).join('') + '</select>' + btn('+ Labor hour', 'qadd', 'l') + btn('+ Your own line', 'qadd', 'c') + '</div>') +
+    '<div class="qset"><label class="f">Discount<span class="num"><input type="number" inputmode="decimal" min="0" max="100" data-q="disc" data-k="qdisc" value="' + esc(q.disc) + '"' + (done ? ' disabled' : '') + '>%</span></label><label class="f">Tax<span class="num"><input type="number" inputmode="decimal" min="0" max="20" step="0.25" data-q="tax" data-k="qtax" value="' + esc(q.tax) + '"' + (done ? ' disabled' : '') + '>%</span></label><label class="f wide">Note for the customer<textarea rows="2" maxlength="300" data-q="note" data-k="qnote"' + (done ? ' disabled' : '') + '>' + esc(q.note) + '</textarea></label></div>';
+}
+function quoteText() {
+  var q = S.q, t = qsum(), out = [biz(), 'Quote ' + qno() + ' (sample)', '', 'For: ' + (q.cust || 'Customer') + (q.addr ? ', ' + q.addr : ''), ''];
+  q.lines.filter(chosen).forEach(function (l) { out.push(lineName(l) + (l.qty != 1 ? ' x ' + l.qty : '') + ': ' + cents(amt(l))); });
+  out.push('', 'Subtotal: ' + cents(t.sub)); if (t.off) out.push('Discount (' + q.disc + '%): −' + cents(t.off).slice(1)); if (t.tax) out.push('Tax (' + q.tax + '%): ' + cents(t.tax)); out.push('Total: ' + cents(t.total));
+  var o = t.opts.filter(function (l) { return !chosen(l); }); if (o.length) out.push('', 'Options you can add:', o.map(function (l) { return '- ' + lineName(l) + ': ' + cents(amt(l)); }).join('\r\n'));
+  if (q.note) out.push('', q.note); out.push('', 'Valid for 30 days. This is a sample quote from a made-up business.');
+  return out.join('\r\n');
+}
+function quoteDoc() {
+  var q = S.q, t = qsum(), L = q.lines.filter(chosen), o = t.opts.filter(function (l) { return !chosen(l); });
+  var row = function (l) { return '<tr><th scope="row">' + esc(lineName(l) || 'Untitled line') + '<span class="each">' + esc(l.qty) + ' × ' + cents(+l.price || 0) + '</span></th><td class="n">' + esc(l.qty) + '</td><td class="n">' + cents(+l.price || 0) + '</td><td class="n">' + cents(amt(l)) + '</td></tr>'; };
+  return '<article class="doc" id="qpaper" aria-label="The quote">' + (hit(q.acceptedAt) ? '<span class="stamp">Accepted</span>' : '') + '<header class="dh">' + logo('big') + '<div><b>' + esc(biz()) + '</b><span>Sample business. Made-up details.</span></div><div class="dn"><b>Quote</b><span>' + qno() + '</span><span>Valid for 30 days</span></div></header>' +
+    '<div class="dto"><span>Prepared for</span><b>' + esc(q.cust || 'Customer name') + '</b><span>' + esc(q.addr || 'Address') + '</span></div>' +
+    (L.length ? '<table class="qt"><thead><tr><th scope="col">Item</th><th scope="col" class="n">Qty</th><th scope="col" class="n">Price</th><th scope="col" class="n">Amount</th></tr></thead><tbody>' + L.map(row).join('') + '</tbody></table>' : '<p class="empty slim">Lines you add show up here.</p>') +
+    (o.length ? '<p class="dopt"><b>Options you can add</b>' + o.map(function (l) { return '<span>' + esc(lineName(l)) + ' <b>+' + cents(amt(l)) + '</b></span>'; }).join('') + '</p>' : '') +
+    '<dl class="tot"><dt>Subtotal</dt><dd>' + cents(t.sub) + '</dd>' + (t.off ? '<dt>Discount (' + esc(q.disc) + '%)</dt><dd>−' + cents(t.off).slice(1) + '</dd>' : '') + (t.tax ? '<dt>Tax (' + esc(q.tax) + '%)</dt><dd>' + cents(t.tax) + '</dd>' : '') + '<dt class="gt">Total</dt><dd class="gt">' + cents(t.total) + '</dd></dl>' +
+    (q.note ? '<p class="dnote">' + esc(q.note) + '</p>' : '') + '<footer>To accept, tap Accept on your phone or reply to this quote. Sample quote: nothing here is real.</footer></article>';
+}
+function quotePhone() {
+  var q = S.q, t = qsum(), sent = hit(q.sentAt), ok = hit(q.acceptedAt);
+  return '<div class="phone qphone"><header>' + logo('sm') + '<div><b>' + (ok ? 'Quote accepted' : 'Your quote is ready') + '</b>' + esc(biz()) + '</div></header><div class="in">' + (sent ? '' : '<p class="box m">This is what ' + esc(q.cust || 'the customer') + ' will see. Press Send to customer first.</p>') +
+    '<div><p class="m">' + qno() + ' for ' + esc(q.cust || 'you') + '</p><p class="big">' + cents(t.total) + '</p><p class="m">' + (t.tax ? 'Including ' + money(t.tax) + ' tax' : 'No tax added') + '</p></div><ul class="plines">' + q.lines.filter(function (l) { return !l.opt; }).map(function (l) { return '<li><span>' + esc(lineName(l) || 'Untitled line') + '</span><b>' + cents(amt(l)) + '</b></li>'; }).join('') + '</ul>' +
+    (t.opts.length ? '<div><p><b>Want to add anything?</b></p>' + t.opts.map(function (l) { return '<label class="chk"><input type="checkbox" data-qpick="' + l.id + '" data-k="qk' + l.id + '"' + (q.picks[l.id] ? ' checked' : '') + (ok || !sent ? ' disabled' : '') + '>' + esc(lineName(l)) + ' <span class="m">+' + money(amt(l)) + '</span></label>'; }).join('') + '</div>' : '') +
+    (ok ? '<div class="box"><b>Thank you!</b><span>We’ll be in touch to set a time.</span></div>' : btn('Accept ' + cents(t.total), 'qaccept', undefined, 'pri').replace('<button', sent && t.total > 0 ? '<button' : '<button disabled') + btn('Ask a question', 'qq')) + '</div></div>';
+}
+function drawQuoteOut() {
+  var q = S.q, t = qsum();
+  put('qdoc', q.show === 'phone' ? quotePhone() : quoteDoc());
+  put('qmargin', '<div><span>Left over after parts and labor</span><b class="' + (t.left < 0 ? 'late' : '') + '">' + money(t.left) + (t.sub - t.off > 0 ? ' <small>(' + Math.round(t.left / (t.sub - t.off) * 100) + '%)</small>' : '') + '</b></div><div><span>Customer pays</span><b>' + money(t.total) + '</b></div><p class="m">Only you see this box. Parts at cost, labor at ' + money(WAGE) + ' an hour.</p>');
+  document.querySelectorAll('[data-do=qshow]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.a === q.show)); });
+  var m = $('qmail'); if (m) m.href = 'mailto:?subject=' + encodeURIComponent('Quote ' + qno() + ' from ' + biz()) + '&body=' + encodeURIComponent(quoteText());
+  var s = $('qsend'); if (s) { s.disabled = hit(q.sentAt) || !q.lines.length; s.textContent = hit(q.sentAt) ? 'Sent' : 'Send to customer'; }
+}
+function syncEd() { var e = $('qed'); if (e) e._h = quoteEd(); } // the page already shows what was typed
+
+// ---------- End of day ----------
+function drove() { return add(TECHS, function (t) { return add(legs(t).filter(function (o) { return o.j.start <= S.T; }), function (o) { return trip(o.from, o.j); }); }); }
+function tomorrow() {
+  var r = [], close = S.T >= DAY1, left = seen().filter(function (j) { return j.tech && status(j) !== 'done'; });
+  seen().forEach(function (j) { if (!j.tech) r.push(['Urgent: ' + esc(j.cust) + ' still needs someone', work(j), btn('Find the best fit', 'fit', j.id, 'warn'), 1]); });
+  if (close && left.length) r.push(['Rebook ' + plural(left.length, 'unfinished job'), left.map(function (j) { return esc(j.cust); }).join(', '), btn('Open the schedule', 'go', 'plan'), 1]);
+  var u = unbilled(); if (u.length) r.push(['Send ' + plural(u.length, 'bill') + ' for ' + money(add(u, worth)), 'Finished today, not billed yet', btn('Review bills', 'bill')]);
+  BILLS.forEach(function (b, i) { if (b[2] > 14 && !hit(S.reminded[i])) r.push(['Follow up with ' + esc(b[0]), money(b[1]) + ', ' + b[2] + ' days late', btn('Draft a reminder', 'remind', i)]); });
+  var s = short(); if (s.length && !hit(S.ordered || undefined)) r.push(['Order parts before the first job', s.map(function (p) { return p.name; }).join(', '), btn('Draft the order', 'order')]);
+  if (hit(S.q.sentAt) && !hit(S.q.acceptedAt)) r.push(['Follow up on quote ' + qno(), esc(S.q.cust || 'Customer') + ', ' + money(qsum().total), btn('Open the quote', 'go', 'quote')]);
+  if (hit(S.q.acceptedAt)) r.push(['Book the work from quote ' + qno(), esc(S.q.cust || 'Customer') + ' said yes to ' + money(qsum().total), btn('Book it', 'qbook')]);
+  seen().forEach(function (j) { if (hit(j.ratedAt) && j.stars < 4) r.push(['Call ' + esc(j.cust) + ' back', 'Gave ' + j.tech + ' ' + plural(j.stars, 'star'), '']); });
+  return r;
+}
+function highlights() {
+  var d = done(), h = [], big = d.slice().sort(function (a, b) { return worth(b) - worth(a); })[0], u = S.jobs[14], on = seen().filter(function (j) { return j.bookedAt !== undefined; }), ex = d.filter(function (j) { return hit(j.extraAt); }), rated = seen().filter(function (j) { return hit(j.ratedAt); });
+  if (big) h.push('Biggest job: <b>' + esc(work(big)) + '</b> for ' + esc(big.cust) + ', ' + money(worth(big)) + ' (' + big.tech + ')');
+  if (d.length > 2) { var by = {}; d.forEach(function (j) { var k = Math.floor(ends(j) / 60); by[k] = (by[k] || 0) + worth(j); }); var bh = Object.keys(by).sort(function (a, b) { return by[b] - by[a]; })[0]; h.push('Busiest hour: <b>' + clock(bh * 60) + ' to ' + clock(bh * 60 + 60) + '</b>, with ' + money(by[bh]) + ' of work finished'); }
+  if (S.T >= CALL) h.push(u.tech ? 'The urgent call from ' + esc(u.cust) + ' went to <b>' + u.tech + '</b>, there by ' + clock(u.start) : 'The urgent call from ' + esc(u.cust) + ' hasn’t been sent to anyone yet');
+  if (on.length) h.push('<b>' + plural(on.length, 'customer') + '</b> booked online');
+  if (ex.length) h.push('<b>' + plural(ex.length, 'extra') + '</b> added on site, worth ' + money(ex.length * EXTRA));
+  if (rated.length) h.push('Customer rating: <b>' + (add(rated, function (j) { return j.stars; }) / rated.length).toFixed(1) + ' stars</b> from ' + plural(rated.length, 'review'));
+  if (hit(S.q.acceptedAt)) h.push('Quote ' + qno() + ' accepted, worth <b>' + money(qsum().total) + '</b>');
+  return h;
+}
+function lead() {
+  var d = done(), n = seen().length, e = earned();
+  if (!d.length) return 'No jobs are finished yet. Press Play the day, or skip to closing time.';
+  return 'The team finished <b>' + d.length + ' of ' + plural(n, 'job') + '</b> and earned <b>' + money(e) + '</b>, ' + Math.round(e / GOAL * 100) + '% of the ' + money(GOAL) + ' goal' + (S.T >= DAY1 ? '.' : ' so far.');
+}
+function reportText() {
+  var t = [biz() + ': end of day' + (S.T < DAY1 ? ' (so far, at ' + clock(S.T) + ')' : ''), '', lead().replace(/<[^>]+>/g, ''), '', 'Tomorrow:'];
+  var r = tomorrow(); t.push(r.length ? r.map(function (x) { return '- ' + (x[0] + ': ' + x[1]).replace(/<[^>]+>/g, '').replace(/&#(\d+);/g, function (m, c) { return String.fromCharCode(c); }); }).join('\r\n') : '- Nothing carried over');
+  t.push('', 'Sample report from a made-up business.'); return t.join('\r\n');
+}
+function reportHtml() {
+  var close = S.T >= DAY1, d = done(), e = earned(), billed = d.filter(function (j) { return hit(j.billedAt); }), paid = d.filter(function (j) { return hit(j.paidAt); });
+  var per = TECHS.map(function (t) { var m = d.filter(function (j) { return j.tech === t; }); return { t: t, n: m.length, e: add(m, worth) }; }), top = Math.max.apply(null, per.map(function (p) { return p.e; }).concat([1]));
+  var hrs = []; for (var h = 7; h < 18; h++) hrs.push(add(d.filter(function (j) { return Math.floor(ends(j) / 60) === h; }), worth));
+  var hi = Math.max.apply(null, hrs.concat([1])), r = tomorrow(), hl = highlights();
+  return '<header class="dh">' + logo('big') + '<div><b>' + esc(biz()) + '</b><span>Thursday, end of day</span></div><div class="dn"><span class="chip' + (close ? ' ok' : '') + '">' + (close ? 'Closed at ' + clock(DAY1) : 'So far, at ' + clock(S.T)) + '</span></div></header><p class="lead">' + lead() + '</p>' +
+    '<dl class="tiles"><div><dt>Earned</dt><dd><b>' + money(e) + '</b><div class="meter"><i style="width:' + Math.min(100, e / GOAL * 100) + '%"></i></div><span>Goal ' + money(GOAL) + '</span></dd></div><div><dt>Jobs finished</dt><dd><b>' + d.length + ' of ' + seen().length + '</b><span>' + (d.length === seen().length ? 'Every job is done' : plural(seen().length - d.length, 'job') + ' still open') + '</span></dd></div><div><dt>Billed or paid</dt><dd><b>' + money(add(billed, worth)) + '</b><span>' + (paid.length ? money(add(paid, worth)) + ' paid on the spot' : unbilled().length ? money(add(unbilled(), worth)) + ' still to bill' : 'Nothing waiting to bill') + '</span></dd></div><div><dt>Time on the road</dt><dd><b>' + (Math.floor(drove() / 60) ? Math.floor(drove() / 60) + 'h ' : '') + drove() % 60 + 'm</b><span>Across the whole team</span></dd></div></dl>' +
+    '<div class="two even"><section><h2>By person</h2>' + (d.length ? '<ul class="hb">' + per.map(function (p) { return '<li><span>' + p.t + ' <span class="m">' + plural(p.n, 'job') + '</span></span><i style="width:' + Math.max(1, p.e / top * 100) + '%"></i><b>' + money(p.e) + '</b></li>'; }).join('') + '</ul>' : '<p class="empty slim">Each person’s jobs and earnings show here once a job is finished.</p>') + '</section>' +
+    '<section><h2>Earned by hour</h2>' + (d.length ? '<div class="bars sm" role="img" aria-label="Money earned in each hour, from 7 AM to 5 PM.">' + hrs.map(function (v, i) { return '<i style="height:' + Math.max(v ? 3 : 0, v / hi * 100) + '%" data-tip="' + clock((i + 7) * 60) + ' to ' + clock((i + 8) * 60) + ': ' + money(v) + '"></i>'; }).join('') + '</div><div class="axis"><span>7 AM</span><span>12 PM</span><span>5 PM</span></div>' : '<p class="empty slim">Nothing finished yet.</p>') + '</section></div>' +
+    '<div class="two even"><section><h2>Needs attention tomorrow</h2><ul class="list">' + (r.length ? r.map(function (x) { return '<li' + (x[3] ? ' class="hot"' : '') + '><div><b>' + x[0] + '</b><span>' + x[1] + '</span></div>' + x[2] + '</li>'; }).join('') : '<li class="calm"><div><b>Nothing carried over</b><span>Tomorrow starts clean.</span></div></li>') + '</ul></section>' +
+    '<section><h2>Highlights</h2>' + (hl.length ? '<ul class="hl">' + hl.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>' : '<p class="empty slim">Highlights show up as the day goes on.</p>') + '</section></div><footer>Sample report. The business, people and numbers are made up.</footer>';
 }
 
 // ---------- Dialogs ----------
@@ -354,7 +478,7 @@ function earlyDlg() {
   open('<h2 id="dlg-t">Who has to leave early?</h2><p class="m">They finish what they’re on. Everyone else picks up the rest, with drive time worked out.</p><div class="stack">' + TECHS.map(function (t) { var c = coverFor(t); return '<div class="opt"><div><b>' + t + '</b><ul>' + (coverRows(c) || '<li>No jobs left to cover</li>') + '</ul></div>' + (c.plan.length ? btn('Use this plan', 'cover', t) : '') + '</div>'; }).join('') + '</div>');
 }
 function yoursDlg() {
-  open('<h2 id="dlg-t">Make it yours</h2><p class="m">See how it could look for your business. This stays on your device and is gone when you leave.</p><div class="stack"><label class="f">Business name<input id="yname" maxlength="32" autocomplete="off" value="' + esc(S.name) + '" placeholder="Type your business name"></label><label class="f">Kind of work<select id="ytrade">' + Object.keys(TRADES).map(function (k) { return '<option value="' + k + '"' + (k === S.trade ? ' selected' : '') + '>' + TRADES[k].label + '</option>'; }).join('') + '</select></label><div class="f">Color<div class="sw">' + COLORS.map(function (c) { return '<button type="button" data-do="color" data-a="' + c[0] + '" aria-label="' + c[1] + '" aria-pressed="' + (c[0] === S.color) + '" style="background:' + c[0] + '"></button>'; }).join('') + '</div></div></div>' + foot(btn('Done', 'close', undefined, 'pri')));
+  open('<h2 id="dlg-t">Make it yours</h2><p class="m">See how it could look for your business. This stays on your device and is gone when you leave.</p><div class="stack"><label class="f">Business name<input id="yname" maxlength="32" autocomplete="off" value="' + esc(S.name) + '" data-k="yname" placeholder="Type your business name"></label><label class="f">Kind of work<select id="ytrade">' + Object.keys(TRADES).map(function (k) { return '<option value="' + k + '"' + (k === S.trade ? ' selected' : '') + '>' + TRADES[k].label + '</option>'; }).join('') + '</select></label><div class="f">Color<div class="sw">' + COLORS.map(function (c) { return '<button type="button" data-do="color" data-a="' + c[0] + '" aria-label="' + c[1] + '" aria-pressed="' + (c[0] === S.color) + '" style="background:' + c[0] + '"></button>'; }).join('') + '</div></div><div class="f">Logo<div class="marks" role="group" aria-label="Logo">' + Object.keys(MARKS).map(function (k) { return '<button type="button" data-do="mark" data-a="' + k + '" data-k="mk' + k + '" aria-pressed="' + (markOf() === k) + '" aria-label="' + MARKS[k][0] + (k === trade().mark ? ' (the sample’s own)' : '') + '">' + logo('', k) + '</button>'; }).join('') + (LOGO ? '<button type="button" data-do="mark" data-a="own" data-k="mkown" aria-pressed="' + (S.mark === 'own') + '" aria-label="Your picture">' + logo('', 'own') + '</button>' : '') + '</div><label class="up"><input type="file" id="ylogo" accept="image/png,image/jpeg,image/svg+xml,image/webp,image/gif"><span class="b">' + (LOGO ? 'Use a different picture' : 'Use your own logo') + '</span><span class="m">Stays on this device. Nothing is uploaded.</span></label></div><div class="f">Preview<div class="pv">' + logo('big') + '<div><b>' + esc(biz()) + '</b><span class="m">Shown on every screen, quote and report</span></div></div></div></div>' + foot(btn('Done', 'close', undefined, 'pri')));
 }
 
 function request() {
@@ -368,8 +492,8 @@ function mineDlg() {
 // ---------- iPhone and iPad ----------
 // The frame holds this same page. The day carries over each way, so nothing starts again.
 var device = '';
-window.handoff = function () { pause(); return JSON.stringify({ S: S, MINE: MINE, NOTE: NOTE, COSTS: COSTS, SHARE: SHARE, undo: undo }); };
-window.takeover = function (j) { var d = JSON.parse(j), v = d.S.view; S = d.S; MINE = d.MINE; NOTE = d.NOTE; COSTS = d.COSTS; SHARE = d.SHARE; undo = d.undo; brand(); S.demo = S.demo && v === 'start'; go(v); };
+window.handoff = function () { pause(); return JSON.stringify({ S: S, MINE: MINE, NOTE: NOTE, COSTS: COSTS, SHARE: SHARE, undo: undo, LOGO: LOGO }); };
+window.takeover = function (j) { var d = JSON.parse(j), v = d.S.view; S = d.S; MINE = d.MINE; NOTE = d.NOTE; COSTS = d.COSTS; SHARE = d.SHARE; undo = d.undo; LOGO = d.LOGO || ''; brand(); S.demo = S.demo && v === 'start'; go(v); };
 function real() { return matchMedia('(pointer: coarse)').matches && innerWidth < 1400; } // already on a tablet
 function marks() { document.querySelectorAll('#views button').forEach(function (b) { var a = b.dataset.a; b.setAttribute('aria-pressed', String(a === device)); if (a === 'ipad') b.hidden = real(); if (!a) b.textContent = real() ? 'iPad' : 'Full window'; }); }
 function fitBench() {
@@ -392,11 +516,13 @@ window.addEventListener('resize', function () { fitBench(); marks(); });
 function count() { var n = Object.keys(MINE).filter(function (k) { return MINE[k]; }).length; put('mine', 'My version' + (n ? ' (' + n + ')' : '')); document.querySelectorAll('[data-pick]').forEach(function (e) { var f = e.dataset.pick; put(e, '<button type="button" class="b add" data-do="pick" data-a="' + f + '" data-k="pk' + f + '" aria-pressed="' + !!MINE[f] + '">' + (MINE[f] ? '✓ In my version' : '+ Add to my version') + '<span class="vh">: ' + FEATURES[f] + '</span></button>'); }); }
 
 // ---------- The assistant ----------
-var ASK = ['What needs me right now?', 'What if Marcus has to leave early?', 'Which jobs make the most money?', 'Who owes us money?', 'Where is everyone?', 'Will we hit today’s goal?'];
+var ASK = ['How did today go?', 'What needs me right now?', 'What if Marcus has to leave early?', 'Which jobs make the most money?', 'Who owes us money?', 'Where is everyone?', 'Will we hit today’s goal?'];
 var talk = [];
 function answer(q) {
   var l = q.toLowerCase(), who = TECHS.filter(function (t) { return new RegExp('\\b' + t.toLowerCase() + '\\b').test(l); })[0];
   var j = seen().filter(function (k) { return k.cust.toLowerCase().split(/[ ,.]+/).some(function (w) { return w.length > 3 && !/^(street|apartments|unit|corner)$/.test(w) && l.indexOf(w) >= 0; }); })[0];
+  if (/how.*(day|today).*(go|going)|end of (the )?day|wrap|report|summary/.test(l)) { var r = tomorrow(); return '<p>' + lead() + '</p>' + (r.length ? '<p>' + plural(r.length, 'thing') + ' for tomorrow, starting with: ' + r[0][0] + '.</p>' : '<p>Nothing carries over to tomorrow.</p>') + btn('See the end-of-day report', 'go', 'eod'); }
+  if (/quote|estimate/.test(l)) { var qt = qsum(); return '<p>Quote ' + qno() + ' for ' + esc(S.q.cust || 'a customer') + ' comes to <b>' + money(qt.total) + '</b>, with ' + money(qt.left) + ' left over after parts and labor. ' + (hit(S.q.acceptedAt) ? 'It was accepted at ' + clock(S.q.acceptedAt) + '.' : hit(S.q.sentAt) ? 'It was sent at ' + clock(S.q.sentAt) + ' and is waiting for an answer.' : 'It hasn’t been sent yet.') + '</p>' + btn('Open the quote', 'go', 'quote'); }
   if (/early|sick|leave|call(s|ed)? (in|out)|cover/.test(l)) { who = who || 'Marcus'; var c = coverFor(who); return c.plan.length ? '<p>' + who + ' can finish the current job. The other ' + plural(c.plan.length, 'job') + ' can go like this:</p><ul>' + coverRows(c) + '</ul>' + btn('Use this plan', 'cover', who, 'pri') : '<p>' + who + ' has no jobs left to cover.</p>'; }
   if (/owe|unpaid|overdue|late|bill/.test(l)) { var o = overdue(); return '<p><b>' + money(add(o, function (b) { return b[1]; })) + '</b> is overdue from ' + plural(o.length, 'customer') + '. ' + esc(o[0][0]) + ' is the oldest, at ' + o[0][2] + ' days.</p>' + (unbilled().length ? '<p>Another ' + money(add(unbilled(), worth)) + ' is finished but not billed.</p>' + btn('Review bills', 'bill') : '') + (hit(S.reminded[0]) ? '' : btn('Draft a reminder', 'remind', 0)); }
   if (/most money|profit|best job|make the most|worth/.test(l)) { var i = PERHOUR.indexOf(Math.max.apply(null, PERHOUR)), k = PERHOUR.indexOf(Math.min.apply(null, PERHOUR)), ty = trade().types; return '<p><b>' + ty[i][0] + '</b> brings in the most: ' + money(PERHOUR[i]) + ' for each hour of work, after parts.</p><p>' + ty[k][0] + ' brings in the least, at ' + money(PERHOUR[k]) + '.</p>' + btn('See all of them', 'go', 'money'); }
@@ -442,6 +568,8 @@ var STORIES = {
     ['Customers book themselves in', 'Pick a time on the phone. Only times that really work are offered, and the job lands on the schedule.', function () { calm(CALL + 5); go('book'); }, '#bphone'],
     ['Everyone gets their own screen', 'On the first phone, check off the steps, sign and finish. The customer’s phone and your totals change right away.', function () { calm(640); S.tech = 'Ana'; go('linked'); }, '#tphone'],
     ['See what’s coming', 'Move the sliders to see what a price change or faster payments would do to your cash.', function () { calm(640); S.days = 20; S.price = 4; go('money'); }, '.fore'],
+    ['Quotes in a couple of minutes', 'Add jobs, parts and labor, and the totals keep up. Send it, and the customer can add an option and accept from their phone.', function () { calm(640); S.q = sampleQuote(); go('quote'); }, '.qwrap'],
+    ['The day wraps itself up', 'At closing time you get the day’s figures and a short list for tomorrow, without adding anything up.', function () { calm(DAY1); go('eod'); }, '#eod'],
     ['Ask, then decide', 'Open the assistant and ask what happens if Marcus leaves early. It makes the plan, and you approve it.', function () { calm(640); go('plan'); }, '[data-do=ask]']
   ]
 };
@@ -471,16 +599,31 @@ function present(on) {
 
 // ---------- Running it ----------
 function biz() { return S.name || trade().name; }
-function brand() { document.documentElement.style.setProperty('--accent', S.color); put('bizname', esc(biz())); put('logo', esc(biz().replace(/[^\p{L}\p{N} ]/gu, '').split(' ').filter(Boolean).slice(0, 2).map(function (w) { return w[0]; }).join('').toUpperCase() || '?')); }
+var LOGO = ''; // a picture the visitor chose, shrunk to fit; never leaves the page
+function initials() { return biz().replace(/\(sample\)/i, '').replace(/[^\p{L}\p{N} ]/gu, '').split(' ').filter(Boolean).slice(0, 2).map(function (w) { return w[0]; }).join('').toUpperCase() || '?'; }
+function markOf() { return S.mark === 'own' && !LOGO ? trade().mark : S.mark || trade().mark; }
+function logo(cls, m) { // the business's logo as a small square, for any screen
+  m = m || markOf();
+  if (m === 'own') return '<span class="lg own ' + (cls || '') + '"><img src="' + LOGO + '" alt=""></span>';
+  if (m === 'initials') return '<span class="lg ' + (cls || '') + '"><b>' + esc(initials()) + '</b></span>';
+  return '<span class="lg ' + (cls || '') + '"><svg viewBox="0 0 40 40" aria-hidden="true">' + MARKS[m][1] + '</svg></span>';
+}
+function brand() { var r = document.documentElement.style; r.setProperty('--accent', S.color); put('bizname', esc(biz())); put('logo', logo()); }
+function shrink(file) { // read a picture on this device only, and keep a small copy
+  if (!file || !/^image\//.test(file.type)) return say('That file isn’t a picture. Try a PNG, JPG or SVG.');
+  var r = new FileReader();
+  r.onload = function () { var im = new Image(); im.onload = function () { var k = Math.min(1, 240 / Math.max(im.width || 240, im.height || 240)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round((im.width || 240) * k)); c.height = Math.max(1, Math.round((im.height || 240) * k)); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); try { LOGO = c.toDataURL('image/png'); } catch (e) { LOGO = r.result; } S.mark = 'own'; brand(); yoursDlg(); draw(); }; im.onerror = function () { say('That picture couldn’t be opened. Try a PNG or JPG.'); }; im.src = r.result; };
+  r.readAsDataURL(file);
+}
 function go(v) { if (S.demo && v !== 'start') { pause(); fresh(); } unspot(); S.view = v; var m = $('view'); m._h = null; put(m, SHELL[v]()); put('nav', Object.keys(VIEWS).map(function (k) { return '<button type="button" data-do="go" data-a="' + k + '" data-k="n' + k + '"' + (k === v ? ' aria-current="page"' : '') + '>' + VIEWS[k] + '</button>'; }).join('')); if ($('price')) { $('price').value = S.price; $('days').value = S.days; } if ($('techpick')) $('techpick').value = S.tech; draw(); }
 function draw() { $('time').value = S.T; put('now', clock(S.T)); $('time').setAttribute('aria-valuetext', clock(S.T)); FILL[S.view](); count(); }
 function pause() { clearInterval(playing); playing = null; put('play', 'Play the day'); }
-function setTime(t) { var was = S.T; S.T = Math.max(DAY0, Math.min(DAY1, t)); draw(); if (was < CALL && S.T >= CALL && !S.jobs[14].tech && playing && !S.demo) { pause(); say('<b>Urgent call from Hillside Dental.</b> The clock is paused so you can decide who to send.'); } if (S.demo && S.T >= CALL + 14 && !S.jobs[14].tech) { give(S.jobs[14], bestFor(S.jobs[14])); draw(); } if (S.T >= DAY1) pause(); }
+function setTime(t) { var was = S.T; S.T = Math.max(DAY0, Math.min(DAY1, t)); draw(); if (was < CALL && S.T >= CALL && !S.jobs[14].tech && playing && !S.demo) { pause(); say('<b>Urgent call from Hillside Dental.</b> The clock is paused so you can decide who to send.'); } if (S.demo && S.T >= CALL + 14 && !S.jobs[14].tech) { give(S.jobs[14], bestFor(S.jobs[14])); draw(); } if (S.T >= DAY1) { pause(); if (was < DAY1 && !S.demo && S.view !== 'eod' && tourAt < 0) say('<b>Closing time.</b> The day’s report is ready. ' + btn('See the report', 'go', 'eod')); } }
 function play() { if (playing) return pause(); if (S.T >= DAY1) S.T = DAY0; put('play', 'Pause'); playing = setInterval(function () { if (!held) setTime(S.T + 2); }, 400); }
 function give(j, p) { save(); apply(p); j.gaveAt = S.T; }
 var job = function (a) { return S.jobs[+a]; };
 var DO = {
-  go: function (a) { closeAll(); go(a); window.scrollTo(0, 0); }, play: play, reset: function () { tour(-1); pause(); fresh(); talk = []; go(S.view === 'start' ? 'today' : S.view); say('Back to 10:05 AM.'); },
+  go: function (a) { closeAll(); if ($('toast').querySelector('[data-do=go]')) put('toast', ''); go(a); window.scrollTo(0, 0); }, play: play, reset: function () { tour(-1); pause(); fresh(); talk = []; go(S.view === 'start' ? 'today' : S.view); say('Back to 10:05 AM.'); },
   story: function (a) { closeAll(); story = a; tour(0); }, step: function (a) { closeAll(); tour(+a); }, endtour: function () { tour(-1); },
   device: function (a) { show(a); }, present: function () { var on = !document.documentElement.classList.contains('present'); if (!on) return tour(-1); present(true); if (tourAt < 0) { story = 'all'; tour(0); } else aim(); },
   costs: function () { tour(-1); closeAll(); go('start'); $('costs').scrollIntoView(); var f = document.querySelector('[data-cost]'); f.focus({ preventScroll: true }); },
@@ -496,7 +639,19 @@ var DO = {
   bill: function () { closeAll(); billDlg(); }, okbill: function () { unbilled().forEach(function (j) { j.billedAt = S.T; }); shut(); draw(); say('Bills approved. In this sample, nothing was sent.'); },
   remind: function (a) { closeAll(); remindDlg(+a); }, okremind: function (a) { S.reminded[a] = S.T; S.log.push([S.T, 'Reminder approved for ' + BILLS[a][0]]); shut(); draw(); say('Reminder approved. In this sample, nothing was sent.'); },
   order: function () { closeAll(); orderDlg(); }, okorder: function () { S.ordered = S.T; S.log.push([S.T, 'Parts order approved']); shut(); draw(); say('Order approved. In this sample, nothing was ordered.'); },
+  mark: function (a) { S.mark = a; brand(); yoursDlg(); draw(); },
   color: function (a) { S.color = a; brand(); document.querySelectorAll('.sw button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.a === a); }); },
+  qshow: function (a) { S.q.show = a; drawQuoteOut(); },
+  qnew: function () { var n = S.q.no + 1; S.q = { no: n, cust: '', addr: '', area: 0, note: '', disc: 0, tax: S.q.tax, show: 'paper', picks: {}, n: 0, lines: [] }; go('quote'); var f = document.querySelector('[data-q=cust]'); if (f) f.focus(); say('Quote ' + qno() + ' started. Add a line to begin.'); },
+  qadd: function (a, v) { var q = S.q, l = { id: q.n++, t: a, qty: 1, price: a === 'w' ? TYPEPRICE[v] : a === 'p' ? Math.round(COST[v] * 1.45) : a === 'l' ? LABOR : 0 }; if (a === 'w' || a === 'p') l.i = +v; q.lines.push(l); draw(); var f = document.querySelector('[data-k="' + (a === 'c' ? 'qn' : 'qq') + l.id + '"]'); if (f && a === 'c') f.focus(); },
+  qdel: function (a) { var q = S.q, i = q.lines.map(function (l) { return l.id; }).indexOf(+a); if (i < 0) return; var gone = q.lines.splice(i, 1)[0]; delete q.picks[gone.id]; draw(); var n = q.lines[Math.min(i, q.lines.length - 1)]; var f = n ? document.querySelector('[data-k="qd' + n.id + '"]') : document.querySelector('[data-do=qadd]'); if (f) f.focus(); say(esc(lineName(gone) || 'Line') + ' removed.'); },
+  qsend: function () { var q = S.q; if (!q.lines.length) return; q.sentAt = S.T; q.show = 'phone'; S.log.push([S.T, 'Quote ' + qno() + ' sent to ' + (q.cust || 'a customer')]); draw(); say('<b>Quote ' + qno() + ' is on the customer’s phone.</b> In this sample, nothing was sent.'); },
+  qaccept: function () { var q = S.q; q.acceptedAt = S.T; S.log.push([S.T, (q.cust || 'A customer') + ' accepted quote ' + qno() + ' (' + money(qsum().total) + ')']); draw(); say('<b>' + esc(q.cust || 'The customer') + ' accepted ' + money(qsum().total) + '.</b> Book the work from the quote.'); },
+  qq: function () { say('In a real build, the question would come to you as a message tied to this quote.'); },
+  qbook: function () { var q = S.q, w = q.lines.filter(function (l) { return l.t === 'w'; })[0]; S.bk = { type: w ? w.i : 0, area: q.area || 0, slot: null, name: (q.cust || '').slice(0, 24), id: null }; closeAll(); go('book'); window.scrollTo(0, 0); say('The booking is filled in from the quote. Pick a time.'); },
+  qcopy: function () { var t = quoteText(), ok = function () { say('Copied. Paste it into a text or email.'); }; if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok, function () { say('Copying isn’t allowed here. Try Email it instead.'); }); else say('Copying isn’t allowed here. Try Email it instead.'); },
+  print: function (a) { if (a === 'quote' && S.q.show !== 'paper') { S.q.show = 'paper'; drawQuoteOut(); } var r = document.documentElement; r.classList.add('printing'); var off = function () { r.classList.remove('printing'); }; addEventListener('afterprint', off, { once: true }); try { window.print(); } catch (e) { off(); } },
+  closeday: function () { pause(); setTime(DAY1); say('Closing time. Here’s the day.'); },
   q: ask, sign: function (a) { job(a).signed = true; draw(); },
   arrive: function (a) { S.T = Math.max(S.T, job(a).start); draw(); }, finish: function (a) { var j = job(a); j.doneAt = S.T; S.T = Math.min(DAY1, S.T + 1); draw(); say('<b>' + money(worth(j)) + ' is ready to bill.</b> The owner’s total changed, and the customer can now pay.'); },
   extra: function (a) { job(a).extraAt = S.T; draw(); say('The extra work was added for the ' + trade().worker + ' and the bill.'); }, noextra: function (a) { job(a).noExtra = true; draw(); },
@@ -521,9 +676,11 @@ function tip(el, x, y) { var t = el.closest && el.closest('[data-tip]'); if (t &
 document.addEventListener('input', function (e) {
   var t = e.target; if (t.id === 'time') { pause(); setTime(+t.value); } else if (t.id === 'price' || t.id === 'days') { S[t.id] = +t.value; drawCash(); }
   else if (t.dataset.cost) { COSTS[t.dataset.cost] = t.value; drawCosts(); } else if (t.id === 'bkname') { pause(); S.bk.name = t.value; } else if (t.id === 'note') { NOTE = t.value; $('mail').href = request(); } else if (t.id === 'share') { SHARE = t.checked; $('mail').href = request(); } else if (t.dataset.mine) { MINE[t.dataset.mine] = t.checked; count(); $('mail').href = request(); }
-  else if (t.id === 'yname') { S.name = t.value.trim(); brand(); } else if (t.dataset.chk) { job(t.dataset.job).checks[+t.dataset.chk] = t.checked; draw(); }
+  else if (t.dataset.q) { S.q[t.dataset.q] = t.value; syncEd(); drawQuoteOut(); }
+  else if (t.dataset.ql && t.dataset.ql !== 'opt') { var ql = S.q.lines.filter(function (l) { return l.id === +t.dataset.id; })[0]; if (ql) { ql[t.dataset.ql] = t.dataset.ql === 'name' ? t.value : t.value === '' ? '' : Math.max(0, +t.value); var lt = document.querySelector('[data-lt="' + ql.id + '"]'); if (lt) lt.textContent = cents(amt(ql)); syncEd(); drawQuoteOut(); } }
+  else if (t.id === 'yname') { S.name = t.value.trim(); brand(); var pv = document.querySelector('.pv b'); if (pv) pv.textContent = biz(); if (markOf() === 'initials') yoursDlg(); } else if (t.dataset.chk) { job(t.dataset.job).checks[+t.dataset.chk] = t.checked; draw(); }
 });
-document.addEventListener('change', function (e) { var t = e.target; if (t.dataset.bk) { S.bk[t.dataset.bk] = +t.value; S.bk.slot = null; draw(); } else if (t.id === 'techpick') { S.tech = t.value; draw(); } else if (t.id === 'ytrade') { S.trade = t.value; brand(); go(S.view); } });
+document.addEventListener('change', function (e) { var t = e.target; if (t.dataset.qadd) { if (t.value !== '') DO.qadd(t.dataset.qadd, t.value); t.value = ''; return; } if (t.dataset.ql === 'opt') { var ol = S.q.lines.filter(function (l) { return l.id === +t.dataset.id; })[0]; ol.opt = t.checked; if (!t.checked) delete S.q.picks[ol.id]; draw(); return; } if (t.dataset.qpick) { S.q.picks[t.dataset.qpick] = t.checked; draw(); return; } if (t.dataset.bk) { S.bk[t.dataset.bk] = +t.value; S.bk.slot = null; draw(); } else if (t.id === 'techpick') { S.tech = t.value; draw(); } else if (t.id === 'ytrade') { S.trade = t.value; brand(); go(S.view); yoursDlg(); } else if (t.id === 'ylogo') shrink(t.files[0]); });
 document.addEventListener('keydown', function (e) { if (tourAt < 0 || document.querySelector('dialog[open]') || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return; var n = STORIES[story].length; if (e.key === 'ArrowRight' && tourAt < n - 1) { e.preventDefault(); tour(tourAt + 1); } else if (e.key === 'ArrowLeft' && tourAt > 0) { e.preventDefault(); tour(tourAt - 1); } else if (e.key === 'Escape') tour(-1); });
 ['fullscreenchange', 'webkitfullscreenchange'].forEach(function (n) { document.addEventListener(n, function () { if (!(document.fullscreenElement || document.webkitFullscreenElement) && document.documentElement.classList.contains('present')) { document.documentElement.classList.remove('present'); put('present', 'Present'); } draw(); aim(); }); });
 window.addEventListener('resize', function () { if (tourAt >= 0) aim(); });

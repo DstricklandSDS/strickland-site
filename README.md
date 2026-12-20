@@ -13,7 +13,10 @@ another host.
   has its own header, footer and styles. The business is made up and the page has to
   say so; nothing is saved or sent. The assistant uses set rules, not AI, and says so.
   **My version** opens an email with the visitor's choices filled in, and the cost
-  estimate uses only the numbers they type
+  estimate uses only the numbers they type. Visitors can show their own logo: the picture
+  is shrunk in the browser and never uploaded. Quotes and the end-of-day report
+  print on their own (Print or save as PDF), and their Email buttons open the
+  visitor's own email app
 - `site.js`: plays the clip at the top of the home page, with a pause button
 - `privacy.html`: privacy for this website and for email
 - `404.html`: shown for any address that doesn't exist; its links start with `/`
