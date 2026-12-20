@@ -4,18 +4,20 @@ The company site for stricklanddigitalstudios.com. Plain HTML and one
 stylesheet: no build step, no cookies, no analytics, nothing loaded from
 another host.
 
-- `index.html`: home, TallyBin, CommandCenter, About and Contact
+- `index.html`: home, TallyBin, CommandCenter, SupportDesk, About and Contact
 - `tallybin.html`: a short overview of TallyBin; the full site is `tallybin-site`.
   It repeats the plan prices and limits, so change both sites together
 - `command-center.html`: CommandCenter, in development
-- `site.js`: plays the clip at the top of the home page, with a pause button
+- `support-desk.html`: SupportDesk, in development. Its pictures and clips come from
+  `support-desk/app/tool/capture.sh`
+- `site.js`: plays the clips while they are on screen, each with a pause button
 - `privacy.html`: privacy for this website and for email
 - `404.html`: shown for any address that doesn't exist; its links start with `/`
 - `sitemap.xml`: the pages for search engines; add new pages here
 - `style.css`: navy and blue from the studio logo; green only in the TallyBin panel,
   brighter blue only in the CommandCenter panel
 
-The header and footer are repeated in all five pages, so change each one.
+The header and footer are repeated in all six pages, so change each one.
 
 ## Check it
 
@@ -38,6 +40,9 @@ python3 -m http.server 8795 --bind 127.0.0.1
   "Help test CommandCenter" section and the owner vets every request; always
   say that no testing start date has been set. Its screenshots are a demo with a made-up
   business, and the page has to say so.
+- SupportDesk was cleared for this site by the owner on December 19, 2026.
+  Always say it is in development, with no price and no date. Its screens use
+  made-up businesses, and the page has to say so.
 - Don't name or describe any other product that hasn't been announced.
 
 ## How it is hosted

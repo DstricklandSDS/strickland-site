@@ -66,10 +66,10 @@ a:hover { text-decoration-thickness: 2px; }
 .site-nav { display: flex; gap: .15rem; }
 .site-nav a { color: #FFFFFF; text-decoration: none; font-weight: 600; font-size: .95rem; padding: .65rem .6rem; }
 .site-nav a:hover { text-decoration: underline; }
-@media (max-width: 34rem) {
+@media (max-width: 46rem) {
   .site-header { position: static; }
   .site-header .wrap { flex-wrap: wrap; gap: 0; padding-top: .85rem; padding-bottom: .35rem; }
-  .site-nav { width: calc(100% + 1.2rem); margin-left: -.6rem; justify-content: space-between; }
+  .site-nav { width: calc(100% + 1.2rem); margin-left: -.6rem; flex-wrap: wrap; }
   .site-nav a { font-size: .9rem; padding: .7rem .45rem; white-space: nowrap; }
 }
 
@@ -238,3 +238,16 @@ tfoot td { border: 0; padding: 0; text-align: left; font-size: .9rem; color: var
   .show-device, .show-device.flip { grid-template-columns: 1fr 1fr; }
   .show-device.flip .device { order: -1; }
 }
+
+/* SupportDesk panel and page */
+.product-sd { background: linear-gradient(150deg, #2563EB, #193E90); --focus: #FFFFFF; }
+.product-sd p, .product-sd li { color: #EAF1FE; }
+.product-sd .btn-white { color: #193E90; }
+.product-sd .phone { border-color: #020617; }
+.hero .stage { color: #FFFFFF; font-weight: 700; }
+.hero .made-up { font-size: .95rem; margin: 1.75rem 0 0; }
+.tablet.plain img { border-bottom: 10px solid #020617; border-radius: 26px; }
+.section .clip button { color: var(--link); }
+.section .clip button:hover { color: var(--ink); }
+@media (min-width: 52rem) { .show-device.flip .clip { order: -1; } }
+@media (max-width: 40rem) { .tablet.plain img { border-bottom-width: 6px; border-radius: 16px; } }
