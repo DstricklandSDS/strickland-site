@@ -17,7 +17,13 @@ another host.
   is shrunk in the browser and never uploaded. Quotes and the end-of-day report
   print on their own (Print or save as PDF), and their Email buttons open the
   visitor's own email app. A link can open one screen or story: `?show=eod` (any screen's
-  name, such as `quote`) or `?story=slow` (also `mess`, `bills`, `ahead`, `all`)
+  name, such as `quote`) or `?story=slow` (also `mess`, `bills`, `ahead`, `all`). Quote
+  prices follow the sample's own price book (labor rate, parts markup, trip fee by area,
+  timing and Standard/Better/Best); these are made-up numbers, not ours.
+- `sample-front-desk.html`, `.css`, `.js`: the second live sample, a made-up business
+  with a front desk (salon, pet groomer or device repair). It uses `sample-dashboard.css`
+  plus its own small stylesheet, and has the same iPhone/iPad switch. `?show=eod` (or
+  `today`, `book`, `register`) opens one screen.
 - `site.js`: plays the clip at the top of the home page, with a pause button
 - `privacy.html`: privacy for this website and for email
 - `404.html`: shown for any address that doesn't exist; its links start with `/`

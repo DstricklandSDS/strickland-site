@@ -1,0 +1,28 @@
+/* Extra pieces for the front desk sample. The rest comes from sample-dashboard.css. */
+.fdesk { display: grid; gap: 1rem; align-items: start; } .fdesk > * { min-width: 0; } @media (min-width: 64rem) { .fdesk { grid-template-columns: 1.5fr 1fr; } }
+.fdesk .feed { max-height: 34rem; }
+.board.fd .track { background: repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 1px calc(100% / 10)); }
+.job { cursor: pointer; color: inherit; font: inherit; font-size: .83rem; }
+.job.here { border-style: dashed; background: var(--acc-soft); }
+.job.chair { background: var(--accent); border-color: var(--accent); color: #FFF; }
+.job.ready { background: var(--warn-soft); border-color: var(--warn); color: var(--ink); }
+.job.paid { background: var(--bg); border-color: var(--line); color: var(--mute); }
+.job.noshow { background: transparent; border: 1.5px dashed var(--bad); color: var(--bad); text-decoration: line-through; }
+.list .late b { color: var(--warn); }
+.list .calm span { color: var(--mute); }
+.kinds { display: grid; gap: .6rem; margin: 1rem 0 1.25rem; } @media (min-width: 40rem) { .kinds { grid-template-columns: repeat(3, 1fr); } }
+.kinds button { display: grid; justify-items: start; gap: .3rem; padding: .9rem; text-align: left; border: 1px solid var(--ctl); border-radius: 12px; background: var(--card); }
+.kinds button:hover { border-color: var(--ink); } .kinds [aria-pressed=true] { border: 2px solid var(--ink); background: var(--acc-soft); }
+.kinds b { font-size: 1.02rem; } .kinds span:last-child { color: var(--mute); font-size: .86rem; }
+.stack { display: grid; gap: 1rem; }
+.slots small { display: block; font-size: .72rem; color: inherit; opacity: .8; } .slots button { line-height: 1.15; }
+.lines li { display: flex; justify-content: space-between; gap: 1rem; padding: .55rem 0; border-bottom: 1px solid var(--line); } .lines b { font-variant-numeric: tabular-nums; } .lines .x2 { margin-left: .4rem; }
+.goods { margin: 1rem 0 1.1rem; } .goods small { color: var(--mute); font-weight: 400; margin-left: .25rem; }
+#cart { display: grid; gap: .8rem; } #cart > h2 { margin: 0; } #cart .seg { flex-wrap: wrap; } #cart .tot { margin: .4rem 0 .2rem; }
+.reg #queue .b[aria-pressed=true] { border: 2px solid var(--acc-ink); background: var(--acc-soft); }
+.phone .big { font-size: 2rem; font-weight: 800; letter-spacing: -.03em; }
+.plines li { display: flex; justify-content: space-between; gap: 1rem; padding: .45rem 0; border-bottom: 1px solid var(--line); font-size: .92rem; }
+.phone .box { display: grid; gap: .2rem; padding: .8rem .9rem; border-radius: 10px; background: var(--acc-soft); } .phone .box span { color: var(--mute); font-size: .9rem; }
+@media print { body > :not(main), .head .row { display: none !important; } #view { padding: 0; } body { padding: 0; } }
+.board.fd { min-width: 78rem; }
+@media (max-width: 59.99rem) { .reg > section:first-child { order: 2; } }

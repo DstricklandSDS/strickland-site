@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live sample: a front desk business</title>
+<meta name="description" content="Run a made-up salon, pet groomer or repair shop for a day: check-ins, a waiting list that fills no-shows, online booking, checkout with tips and rebooking, and an end-of-day report.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#0F172A">
+<link rel="canonical" href="https://stricklanddigitalstudios.com/sample-front-desk.html">
+<link rel="icon" href="assets/brand/favicon-48.png" sizes="48x48" type="image/png">
+<link rel="icon" href="assets/brand/favicon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="assets/brand/apple-touch-icon.png">
+<link rel="preload" href="assets/fonts/inter-var-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="sample-dashboard.css">
+<link rel="stylesheet" href="sample-front-desk.css">
+<script src="sample-front-desk.js" defer></script>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Strickland Digital Studios">
+<meta property="og:title" content="Live sample: a front desk business">
+<meta property="og:description" content="Run a made-up salon, pet groomer or repair shop for a day: check-ins, a waiting list that fills no-shows, online booking, checkout with tips and rebooking, and an end-of-day report.">
+<meta property="og:url" content="https://stricklanddigitalstudios.com/sample-front-desk.html">
+<meta property="og:image" content="https://stricklanddigitalstudios.com/assets/brand/og-image.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The Strickland Digital Studios logo.">
+<meta name="twitter:card" content="summary_large_image">
+</head>
+<body>
+<a class="skip" href="#view">Skip to content</a>
+<div class="strip"><p><b>Sample.</b> The business, people and numbers are made up. Nothing you do is saved or sent.</p><div class="views" id="views" role="group" aria-label="Show the sample on"><button type="button" data-do="device" data-a="iphone">iPhone</button><button type="button" data-do="device" data-a="ipad">iPad</button><button type="button" data-do="device" data-a="">Full window</button></div><p><a href="custom-solutions.html">Back to Custom Solutions</a> <a href="sample-dashboard.html">The service business sample</a></p></div>
+<header class="top">
+  <div class="biz"><span id="logo" aria-hidden="true"></span><b id="bizname"></b></div>
+  <nav id="nav" aria-label="Sample screens"></nav>
+  <div class="tools">
+    
+    <button type="button" class="b" data-do="go" data-a="start">Make it yours</button>
+    <a class="b pri" href="custom-solutions.html#request">Ask for your own</a>
+  </div>
+</header>
+<main id="view" tabindex="-1"></main>
+<noscript><p style="padding:2rem">This sample needs JavaScript to run.</p></noscript>
+<div class="clock" role="group" aria-label="Time of day">
+  <button type="button" class="b pri" data-do="play" id="play">Play the day</button>
+  <output id="now"></output>
+  <input type="range" id="time" min="540" max="1140" step="5" aria-label="Time of day">
+  <button type="button" class="b" data-do="reset">Start over</button>
+</div>
+<div id="bench" hidden></div>
+<div id="toast" role="status"></div>
+</body>
+</html>
