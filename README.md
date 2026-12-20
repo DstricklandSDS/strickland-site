@@ -16,7 +16,8 @@ another host.
   estimate uses only the numbers they type. Visitors can show their own logo: the picture
   is shrunk in the browser and never uploaded. Quotes and the end-of-day report
   print on their own (Print or save as PDF), and their Email buttons open the
-  visitor's own email app
+  visitor's own email app. A link can open one screen or story: `?show=eod` (any screen's
+  name, such as `quote`) or `?story=slow` (also `mess`, `bills`, `ahead`, `all`)
 - `site.js`: plays the clip at the top of the home page, with a pause button
 - `privacy.html`: privacy for this website and for email
 - `404.html`: shown for any address that doesn't exist; its links start with `/`
