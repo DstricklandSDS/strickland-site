@@ -28,8 +28,8 @@ python3 -m http.server 8795 --bind 127.0.0.1
 
 ## Wording rules
 
-- "Strickland Digital Studios", without "LLC", until Michigan approves it and
-  the owner gives the exact legal name.
+- The legal name is "Strickland Digital Studios LLC" (approved by Michigan on
+  Dec 23, 2026): use it in copyright lines and the privacy contact. Brand mentions stay "Strickland Digital Studios".
 - TallyBin is "Coming soon". No dates, no public TestFlight link; the only
   route for testers is TallyBin's `beta.html`.
 - No invented customers, quotes or numbers. The delivery example in About is
